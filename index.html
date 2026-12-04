@@ -1,0 +1,577 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+<title>MBBS Revision Tracker</title>
+<style>
+:root{--bg:#f6f7f9;--card:#fff;--fg:#1a1d23;--mut:#6b7280;--line:#e3e6eb;--pri:#0f766e;--pri-fg:#fff;--warn:#b45309;--warnbg:#fef3c7;--ok:#15803d;--okbg:#dcfce7;--in:#1d4ed8;--inbg:#dbeafe;--ne:#7e22ce;--nebg:#f3e8ff;--bad:#b91c1c;color-scheme:light;box-sizing:border-box;padding-top:env(safe-area-inset-top,0px);padding-bottom:env(safe-area-inset-bottom,0px)}
+@media (prefers-color-scheme:dark){:root:not([data-theme="light"]){--bg:#101215;--card:#1a1d23;--fg:#eceef2;--mut:#9aa3b0;--line:#2a2f38;--pri:#2dd4bf;--pri-fg:#06231f;--warn:#fbbf24;--warnbg:#3a2c0b;--ok:#4ade80;--okbg:#10301c;--in:#93c5fd;--inbg:#1b2a4a;--ne:#d8b4fe;--nebg:#2d1b45;--bad:#f87171;color-scheme:dark}}
+:root[data-theme="dark"]{--bg:#101215;--card:#1a1d23;--fg:#eceef2;--mut:#9aa3b0;--line:#2a2f38;--pri:#2dd4bf;--pri-fg:#06231f;--warn:#fbbf24;--warnbg:#3a2c0b;--ok:#4ade80;--okbg:#10301c;--in:#93c5fd;--inbg:#1b2a4a;--ne:#d8b4fe;--nebg:#2d1b45;--bad:#f87171;color-scheme:dark}
+*{box-sizing:border-box}html{scroll-padding-top:env(safe-area-inset-top,0px)}
+body{margin:0;background:var(--bg);color:var(--fg);font:15px/1.45 system-ui,-apple-system,"Segoe UI",Roboto,sans-serif}
+.wrap{max-width:860px;margin:0 auto;padding:14px}
+h1{font-size:20px;margin:0}header{display:flex;justify-content:space-between;align-items:center;gap:8px;margin-bottom:12px}
+button,input,select,textarea{font:inherit;color:var(--fg)}
+button{cursor:pointer;border:1px solid var(--line);background:var(--card);border-radius:8px;padding:6px 11px}
+button.pri{background:var(--pri);color:var(--pri-fg);border-color:var(--pri);font-weight:600}
+button.sm{padding:3px 9px;font-size:13px}button.danger{color:var(--bad)}
+input[type=text],input[type=number],input[type=date],select,textarea{background:var(--card);border:1px solid var(--line);border-radius:8px;padding:6px 9px;width:100%}
+.stats{display:grid;grid-template-columns:repeat(auto-fit,minmax(150px,1fr));gap:8px;margin-bottom:10px}
+.stat{background:var(--card);border:1px solid var(--line);border-radius:10px;padding:10px}
+.stat b{display:block;font-size:22px}.stat span{color:var(--mut);font-size:12px}
+.bar{height:8px;background:var(--line);border-radius:6px;overflow:hidden;margin-top:6px}.bar i{display:block;height:100%;background:var(--pri)}
+.chips{display:flex;gap:6px;overflow-x:auto;padding:4px 0 10px;max-width:100%}
+.chip{white-space:nowrap;border-radius:999px;font-size:13px;padding:4px 11px}
+.chip small{color:var(--mut);margin-left:4px}.chip.on{background:var(--pri);color:var(--pri-fg);border-color:var(--pri)}.chip.on small{color:var(--pri-fg);opacity:.8}
+.filters{display:grid;grid-template-columns:2fr 1fr 1fr;gap:8px;margin-bottom:10px}
+@media(max-width:560px){.filters{grid-template-columns:1fr 1fr}.filters input{grid-column:1/-1}}
+details.panel{background:var(--card);border:1px solid var(--line);border-radius:10px;padding:8px 12px;margin-bottom:10px}
+details.panel summary{cursor:pointer;font-weight:600}
+.grid{display:grid;grid-template-columns:repeat(auto-fit,minmax(150px,1fr));gap:8px;margin-top:8px;align-items:end}
+label.f{font-size:12px;color:var(--mut);display:block}
+.card{background:var(--card);border:1px solid var(--line);border-radius:10px;padding:10px 12px;margin-bottom:8px}
+.card.rev{border-left:4px solid var(--warn)}
+.row{display:flex;gap:10px;align-items:flex-start}
+.row input[type=checkbox]{width:20px;height:20px;margin-top:2px;accent-color:var(--pri);flex:none}
+.main{flex:1;min-width:0}.name{font-weight:600;font-size:16px}.done .name{color:var(--ok)}
+.tag{font-size:11px;color:var(--mut);border:1px solid var(--line);border-radius:6px;padding:1px 6px;margin-right:4px}
+.badge{display:inline-block;font-size:12px;border-radius:6px;padding:2px 7px;margin:4px 4px 0 0}
+.b-in{background:var(--inbg);color:var(--in)}.b-ne{background:var(--nebg);color:var(--ne)}.b-no{background:var(--line);color:var(--mut)}
+.revbtn.on{background:var(--warnbg);color:var(--warn);border-color:var(--warn)}
+.acts{display:flex;flex-wrap:wrap;gap:6px;margin-top:8px;align-items:center}
+.date{display:flex;align-items:center;gap:6px;font-size:13px;color:var(--mut)}.date input{width:auto;padding:2px 6px}
+.mcq{margin-top:10px;padding-top:10px;border-top:1px dashed var(--line)}
+.sess{display:flex;justify-content:space-between;gap:8px;font-size:13px;padding:6px 0;border-bottom:1px solid var(--line)}
+.sess em{color:var(--mut);font-style:normal;display:block}
+.chk{display:flex;gap:12px;align-items:center;font-size:14px}.chk input{width:auto}
+.empty{text-align:center;color:var(--mut);padding:30px 0}
+textarea{min-height:120px;font-family:ui-monospace,Menlo,monospace;font-size:12px}
+.msg{font-size:13px;color:var(--mut);margin-top:6px}
+</style>
+</head>
+<body>
+<div class="wrap">
+<header><h1>🩺 MBBS Revision Tracker</h1><div class="acts" style="margin:0"><button id="cb" class="sm pri">Load CBME topics</button><button id="ac" class="sm pri">Anatomy AN1–82</button><button id="ax" class="sm pri">Load PS/DR/EN/AS/RD/OP/SU/PE/OR/PY</button><button id="pi" class="sm pri">Integrate Physiology CBME (PY1–12)</button><button id="ae" class="sm pri">Elaborate ENT & Ophth</button><button id="ab" class="sm pri" style="display:none">Anatomy AN35–82</button><button id="bk" class="sm">Backup / Restore</button></div></header>
+<div class="msg" id="cmsg" style="margin:-6px 0 8px"></div>
+<details class="panel" id="bkp"><summary>Backup / Restore (JSON)</summary>
+<p class="msg">Export fills the box below with your data. Copy it somewhere safe. To restore, paste JSON into the box and press Import (replaces current data).</p>
+<textarea id="json" spellcheck="false"></textarea>
+<div class="acts"><button class="pri sm" id="exp">Export JSON</button><button class="sm" id="imp">Import JSON</button></div>
+<div class="msg" id="bmsg"></div></details>
+<div class="stats" id="stats"></div>
+<div class="chips" id="chips"></div>
+<div class="filters">
+<input type="text" id="q" placeholder="Search chapters…">
+<select id="st"><option>All</option><option>Completed</option><option>Not Completed</option><option>Mark for Revision</option></select>
+<select id="ex"><option value="All">All exams</option><option>INI-CET</option><option>NEET PG</option></select>
+</div>
+<details class="panel" id="addp"><summary>＋ Add chapter</summary>
+<div class="grid">
+<div style="grid-column:1/-1"><label class="f">Chapter / topic name</label><input type="text" id="an" placeholder="e.g. Uvea"></div>
+<div><label class="f">Subject</label><select id="as"></select></div>
+<div><label class="f">Status</label><select id="ast"><option>Not Completed</option><option>Completed</option></select></div>
+<div><label class="f">Completed date</label><input type="date" id="ad"></div>
+<label class="chk"><input type="checkbox" id="ar"> Mark for revision</label>
+<button class="pri" id="addb">Add chapter</button>
+</div><div class="msg" id="amsg"></div></details>
+<div id="list"></div>
+</div>
+<script>
+const SUBJ=["Anatomy","Physiology","Biochemistry","Pathology","Pharmacology","Microbiology","Forensic Medicine & Toxicology","Community Medicine (PSM)","General Medicine","General Surgery","Obstetrics & Gynaecology","Paediatrics","Orthopaedics","Ophthalmology","Otorhinolaryngology (ENT)","Psychiatry","Dermatology","Anaesthesiology","Radio-diagnosis"];
+const K="mbbs-revision-tracker-v1";
+const uid=()=>Math.random().toString(36).slice(2,10);
+const today=()=>{const d=new Date();return d.getFullYear()+"-"+String(d.getMonth()+1).padStart(2,"0")+"-"+String(d.getDate()).padStart(2,"0")};
+const esc=s=>String(s==null?"":s).replace(/[&<>"']/g,c=>({"&":"&amp;","<":"&lt;",">":"&gt;",'"':"&quot;","'":"&#39;"}[c]));
+function ch(name,done,date,rev,mcqs){return{id:uid(),subject:"Ophthalmology",name,done,date:date||"",rev,mcqs:mcqs||[]}}
+function seed(){return{chapters:[
+ch("Community Ophthalmology",true,"2026-11-21",true,[
+{id:uid(),exams:["INI-CET"],att:20,cor:15,date:"2026-11-21",note:"Blindness definitions and national programme numbers are recall traps."},
+{id:uid(),exams:["NEET PG"],att:15,cor:12,date:"2026-11-21",note:"Vitamin A prophylaxis schedule; image-based trachoma grading."}]),
+ch("Orbit Ophthalmology",false,"",false),ch("Cornea & Sclera",false,"",false),ch("Lens & Cataract",false,"",false),ch("Glaucoma",false,"",false),ch("Retina & Vitreous",false,"",false)]}}
+function load(){try{const r=localStorage.getItem(K);if(r){const d=JSON.parse(r);if(d&&Array.isArray(d.chapters))return d}}catch(e){}return seed()}
+let S=load();
+function save(){try{localStorage.setItem(K,JSON.stringify(S))}catch(e){}}
+let cur="All",open=new Set(),openS=new Set(),editing=null,delId=null;
+function subPanel(c){const l=c.subs||[];return `<div class='mcq'><b>Subtopics ${l.filter(s=>s.done).length}/${l.length}</b>${l.map(s=>`<div class='sess'><label class='chk'><input type='checkbox' data-act='subdone' data-s='${s.id}' ${s.done?'checked':''}><span><b>${esc(s.code)}</b> ${esc(s.text)}</span></label><button class='sm danger' data-act='delsub' data-s='${s.id}'>✕</button></div>`).join('')}<div class='acts'><input type='text' class='s-in' placeholder='Add subtopic…' style='flex:1'><button class='pri sm' data-act='addsub'>Add</button></div></div>`}
+const $=id=>document.getElementById(id);
+const byId=id=>S.chapters.find(c=>c.id===id);
+const tot=c=>c.mcqs.reduce((a,m)=>({att:a.att+m.att,cor:a.cor+m.cor}),{att:0,cor:0});
+const pct=(c,a)=>a?Math.round(c/a*100)+"%":"–";
+
+function renderStats(){
+const all=S.chapters,done=all.filter(c=>c.done).length,rev=all.filter(c=>c.rev).length;
+const t=all.reduce((a,c)=>{const x=tot(c);return{att:a.att+x.att,cor:a.cor+x.cor}},{att:0,cor:0});
+const p=all.length?Math.round(done/all.length*100):0;
+$("stats").innerHTML=`<div class="stat"><b>${p}%</b><span>Overall progress</span><div class="bar"><i style="width:${p}%"></i></div></div>
+<div class="stat"><b>${done}/${all.length}</b><span>Chapters completed</span></div>
+<div class="stat"><b>${rev}</b><span>Marked for revision</span></div>
+<div class="stat"><b>${t.att}</b><span>MCQs practiced · ${pct(t.cor,t.att)} accuracy</span></div>`}
+function renderChips(){
+const n=s=>{const l=S.chapters.filter(c=>s==="All"||c.subject===s);return l.filter(c=>c.done).length+"/"+l.length};
+$("chips").innerHTML=["All",...SUBJ].map(s=>`<button class="chip ${s===cur?"on":""}" data-act="subj" data-s="${esc(s)}">${esc(s)}<small>${n(s)}</small></button>`).join("")}
+function badges(c){
+const mk=(ex,cls)=>{const l=c.mcqs.filter(m=>m.exams.includes(ex));if(!l.length)return`<span class="badge b-no">${ex} ✗</span>`;
+const a=l.reduce((s,m)=>s+m.att,0),k=l.reduce((s,m)=>s+m.cor,0);return`<span class="badge ${cls}">${ex} ✓ ${a} Qs · ${pct(k,a)}</span>`};
+const t=tot(c);return mk("INI-CET","b-in")+mk("NEET PG","b-ne")+(t.att?`<span class="badge b-no">Total ${t.att} Qs · ${pct(t.cor,t.att)}</span>`:"")}
+function mcqPanel(c){
+return`<div class="mcq"><div class="chk"><b>Log MCQ session:</b><label><input type="checkbox" class="m-ini"> INI-CET</label><label><input type="checkbox" class="m-ne"> NEET PG</label></div>
+<div class="grid"><div><label class="f">Attempted</label><input type="number" min="0" class="m-att" data-acc></div>
+<div><label class="f">Correct</label><input type="number" min="0" class="m-cor" data-acc></div>
+<div><label class="f">Accuracy</label><b class="m-pct">–</b></div>
+<div><label class="f">Date</label><input type="date" class="m-date" value="${today()}"></div>
+<div style="grid-column:1/-1"><label class="f">Notes (tricky points, recall traps, image-based…)</label><input type="text" class="m-note"></div>
+<button class="pri sm" data-act="addmcq">Add session</button></div><div class="msg m-msg"></div>
+${c.mcqs.slice().reverse().map(m=>`<div class="sess"><div>${m.exams.map(e=>`<span class="badge ${e==="INI-CET"?"b-in":"b-ne"}">${e}</span>`).join("")} <b>${m.cor}/${m.att}</b> (${pct(m.cor,m.att)}) · ${esc(m.date)}${m.note?`<em>${esc(m.note)}</em>`:""}</div><button class="sm danger" data-act="delmcq" data-m="${m.id}">✕</button></div>`).join("")}</div>`}
+function renderList(){
+const q=$("q").value.trim().toLowerCase(),st=$("st").value,ex=$("ex").value;
+const l=S.chapters.filter(c=>(cur==="All"||c.subject===cur)&&(!q||c.name.toLowerCase().includes(q))&&
+(st==="All"||(st==="Completed"&&c.done)||(st==="Not Completed"&&!c.done)||(st==="Mark for Revision"&&c.rev))&&
+(ex==="All"||c.mcqs.some(m=>m.exams.includes(ex))));
+const num=c=>{const m=/^[A-Z]{2,3}(\d+)/.exec(c.name);return m?+m[1]:1e9};
+l.sort((a,b)=>SUBJ.indexOf(a.subject)-SUBJ.indexOf(b.subject)||num(a)-num(b));
+$("list").innerHTML=l.length?l.map(c=>`<div class="card ${c.rev?"rev":""} ${c.done?"done":""}" data-id="${c.id}">
+<div class="row"><input type="checkbox" data-act="done" ${c.done?"checked":""} aria-label="Completed">
+<div class="main">${editing===c.id?`<input type="text" class="ename" value="${esc(c.name)}"> <select class="esub">${SUBJ.map(s=>`<option ${s===c.subject?"selected":""}>${esc(s)}</option>`).join("")}</select> <button class="pri sm" data-act="saveedit">Save</button> <button class="sm" data-act="canceledit">Cancel</button>`:`<div class="name">${esc(c.name)}</div>`}
+${cur==="All"&&editing!==c.id?`<span class="tag">${esc(c.subject)}</span>`:""}
+<div>${badges(c)}</div>
+<div class="date">Completed on <input type="date" data-act="date" value="${c.date}" ${c.done?"":"disabled"}></div></div>
+<button class="sm revbtn ${c.rev?"on":""}" data-act="rev">${c.rev?"⚑ Revision":"⚐ Revise"}</button></div>
+<div class="acts"><button class="sm" data-act="mcq">${open.has(c.id)?"Hide MCQs":"MCQs ("+c.mcqs.length+")"}</button><button class='sm' data-act='subs'>Subtopics (${(c.subs||[]).filter(s=>s.done).length}/${(c.subs||[]).length})</button><button class="sm" data-act="edit">Edit</button><button class="sm danger" data-act="del">${delId===c.id?"Tap again to delete":"Delete"}</button></div>
+${openS.has(c.id)?subPanel(c):""}${open.has(c.id)?mcqPanel(c):""}</div>`).join(""):`<div class="empty">No chapters match. Add one above or change filters.</div>`}
+function render(){renderStats();renderChips();renderList()}
+
+$("as").innerHTML=SUBJ.map(s=>`<option>${esc(s)}</option>`).join("");
+$("as").value="Ophthalmology";
+document.addEventListener("click",e=>{
+const b=e.target.closest("[data-act]");if(!b)return;const a=b.dataset.act;
+if(a==="subj"){cur=b.dataset.s;if(cur!=="All")$("as").value=cur;render();return}
+const card=b.closest(".card");if(!card)return;const c=byId(card.dataset.id);if(!c)return;
+if(a!=="del")delId=null;
+if(a==="rev"){c.rev=!c.rev}
+else if(a==="mcq"){open.has(c.id)?open.delete(c.id):open.add(c.id)}
+else if(a==="edit"){editing=c.id}
+else if(a==="canceledit"){editing=null}
+else if(a==="saveedit"){const n=card.querySelector(".ename").value.trim();if(n){c.name=n;c.subject=card.querySelector(".esub").value}editing=null}
+else if(a==="del"){if(delId===c.id){S.chapters=S.chapters.filter(x=>x!==c);delId=null}else{delId=c.id;renderList();return}}
+else if(a==="delmcq"){c.mcqs=c.mcqs.filter(m=>m.id!==b.dataset.m)}
+else if(a==="addmcq"){
+const exams=[];if(card.querySelector(".m-ini").checked)exams.push("INI-CET");if(card.querySelector(".m-ne").checked)exams.push("NEET PG");
+const att=parseInt(card.querySelector(".m-att").value),cor=parseInt(card.querySelector(".m-cor").value),msg=card.querySelector(".m-msg");
+if(!exams.length){msg.textContent="Pick INI-CET and/or NEET PG.";return}
+if(!(att>0)||!(cor>=0)||cor>att){msg.textContent="Enter attempted > 0 and correct ≤ attempted.";return}
+c.mcqs.push({id:uid(),exams,att,cor,date:card.querySelector(".m-date").value||today(),note:card.querySelector(".m-note").value.trim()})}
+else if(a==='subs'){openS.has(c.id)?openS.delete(c.id):openS.add(c.id)}
+else if(a==='addsub'){const v=card.querySelector('.s-in').value.trim();if(!v)return;(c.subs=c.subs||[]).push({id:uid(),code:'',text:v,done:false});openS.add(c.id)}
+else if(a==='delsub'){c.subs=(c.subs||[]).filter(s=>s.id!==b.dataset.s)}
+else return;
+save();render()});
+document.addEventListener("change",e=>{
+const t=e.target,a=t.dataset.act;if(!a)return;const card=t.closest(".card");const c=card&&byId(card.dataset.id);if(!c)return;
+if(a==="subdone"){const s=(c.subs||[]).find(x=>x.id===t.dataset.s);if(s)s.done=t.checked}else if(a==="done"){c.done=t.checked;c.date=t.checked?(c.date||today()):""}
+else if(a==="date"){c.date=t.value}
+save();render()});
+document.addEventListener("input",e=>{
+if(e.target.hasAttribute("data-acc")){const card=e.target.closest(".mcq");const a=parseInt(card.querySelector(".m-att").value),k=parseInt(card.querySelector(".m-cor").value);
+card.querySelector(".m-pct").textContent=(a>0&&k>=0)?Math.round(k/a*100)+"%":"–"}});
+["q","st","ex"].forEach(i=>$(i).addEventListener("input",renderList));
+$("addb").onclick=()=>{
+const n=$("an").value.trim();if(!n){$("amsg").textContent="Enter a chapter name.";return}
+const done=$("ast").value==="Completed";
+S.chapters.push({id:uid(),subject:$("as").value,name:n,done,date:done?($("ad").value||today()):"",rev:$("ar").checked,mcqs:[]});
+$("an").value="";$("ad").value="";$("ar").checked=false;$("amsg").textContent="Added to "+$("as").value+".";save();render()};
+$("bk").onclick=()=>{$("bkp").open=!$("bkp").open};
+$("exp").onclick=()=>{const t=$("json");t.value=JSON.stringify(S,null,1);t.select();
+let ok=false;try{navigator.clipboard.writeText(t.value).then(()=>{$("bmsg").textContent="Copied to clipboard. Paste it into a note or file to keep."},()=>{})}catch(e){}
+$("bmsg").textContent="Exported below. Copy the text and save it somewhere safe."};
+$("imp").onclick=()=>{try{const d=JSON.parse($("json").value);
+if(!d||!Array.isArray(d.chapters))throw 0;
+S={chapters:d.chapters.map(c=>({id:c.id||uid(),subject:SUBJ.includes(c.subject)?c.subject:SUBJ[0],name:String(c.name||"Untitled"),done:!!c.done,date:c.date||"",rev:!!c.rev,
+subs:(Array.isArray(c.subs)?c.subs:[]).map(s=>({id:s.id||uid(),code:s.code||"",text:String(s.text||""),done:!!s.done})),mcqs:(Array.isArray(c.mcqs)?c.mcqs:[]).map(m=>({id:m.id||uid(),exams:(m.exams||[]).filter(x=>x==="INI-CET"||x==="NEET PG"),att:+m.att||0,cor:+m.cor||0,date:m.date||"",note:m.note||""}))}))};
+save();render();$("bmsg").textContent="Imported "+S.chapters.length+" chapters."}catch(e){$("bmsg").textContent="Invalid JSON. Nothing changed."}};
+const CB={
+"Anatomy":"General Anatomy & Basic Concepts|Upper Limb: Osteology & Joints|Upper Limb: Muscles, Nerves & Vessels|Lower Limb: Osteology & Joints|Lower Limb: Muscles, Nerves & Vessels|Back & Vertebral Column|Thorax: Wall & Mediastinum|Heart & Pericardium|Lungs & Pleura|Abdomen: Wall, Peritoneum & Inguinal Region|GIT, Liver, Biliary Tree & Pancreas|Kidney, Ureter & Suprarenal|Pelvis & Perineum|Head & Face: Skull, Scalp, Face|Neck: Triangles, Fascia & Thyroid|Oral Cavity, Pharynx & Larynx|Nose & Paranasal Sinuses|Orbit, Eye & Ear|Cranial Nerves|Neuroanatomy: Spinal Cord & Brainstem|Neuroanatomy: Cerebrum, Cerebellum, Basal Ganglia & Tracts|Histology: General & Basic Tissues|Histology: Systemic|General Embryology|Systemic Embryology & Congenital Anomalies|Genetics|Surface Anatomy & Radiological Anatomy",
+"Physiology":"General Physiology & Transport|Haematology|Nerve & Muscle Physiology|Cardiovascular System|Respiratory System|Gastrointestinal System|Renal Physiology & Body Fluids|Endocrinology|Reproductive Physiology|Central Nervous System|Special Senses|Nutrition, Exercise & Environmental Physiology",
+"Biochemistry":"Cell, Biomembranes & Transport|Enzymes|Biological Oxidation & ETC|Carbohydrate Chemistry & Metabolism|Lipid Chemistry & Metabolism|Amino Acids, Proteins & Protein Metabolism|Nucleotide Metabolism|Haem, Porphyrins & Haemoglobin|Vitamins|Minerals & Trace Elements|Nutrition & Energy Metabolism|Molecular Biology: Replication, Transcription, Translation|Gene Regulation & Molecular Techniques|Hormones & Signal Transduction|Acid-Base Balance & Electrolytes|Organ Function Tests & Clinical Biochemistry|Free Radicals, Xenobiotics & Cancer Biochemistry|Immunology & Plasma Proteins",
+"Pathology":"Cell Injury & Adaptation|Inflammation & Repair|Haemodynamics, Thrombosis & Shock|Immunopathology & Amyloidosis|Neoplasia|Genetic & Paediatric Diseases|Environmental & Nutritional Pathology|Anaemias|Leukaemias, Lymphomas & Plasma Cell Disorders|Bleeding Disorders & Blood Banking|Cardiovascular Pathology|Respiratory Pathology|GIT & Hepatobiliary Pathology|Renal & Lower Urinary Tract Pathology|Male Genital Tract & Prostate|Female Genital Tract & Breast|Endocrine Pathology|Bone & Soft Tissue Tumours|CNS & Eye Pathology|Skin & Lymphoid Pathology|Clinical Pathology & Laboratory Techniques",
+"Pharmacology":"General Pharmacology: PK & PD|Autonomic Nervous System|Autacoids & NSAIDs|Cardiovascular Drugs|Diuretics & Renal Drugs|Respiratory Drugs|GIT Drugs|Blood, Haematinics & Anticoagulants|Endocrine Drugs & Diabetes|CNS Drugs|Local & General Anaesthetics|Antibacterial Drugs|Antitubercular & Antileprotic Drugs|Antifungal, Antiviral & Antiparasitic Drugs|Anticancer & Immunosuppressants|Toxicology & Antidotes|Rational Prescribing & Clinical Pharmacology|Vitamins, Minerals & Miscellaneous",
+"Microbiology":"General Bacteriology, Sterilisation & Disinfection|Immunology|Systemic Bacteriology: Gram-positive|Systemic Bacteriology: Gram-negative|Mycobacteria, Spirochaetes & Anaerobes|Virology|Mycology|Parasitology: Protozoa|Parasitology: Helminths|Hospital Infection & Biomedical Waste|Clinical & Laboratory Microbiology",
+"Forensic Medicine & Toxicology":"Introduction, Medical Law & Ethics|Identification|Death & Post-mortem Changes|Autopsy & Medicolegal Procedures|Mechanical Injuries & Wounds|Regional, Thermal & Transportation Injuries|Asphyxial Deaths|Sexual Offences & Infanticide|Forensic Psychiatry|General Toxicology|Corrosives & Agricultural Poisons|Metallic, Neuro & Cardiac Poisons|Drugs of Abuse & Alcohol|Snake, Insect & Animal Bites|Forensic Science Laboratory",
+"Community Medicine (PSM)":"Concepts of Health & Disease|Epidemiology & Study Designs|Screening & Disease Prevention|Biostatistics & Research Methods|Communicable Diseases|Non-communicable Diseases|Nutrition & Health|Environment & Occupational Health|Demography & Family Planning|Maternal & Child Health|National Health Programmes|Health Care Delivery & Management|Health Education & Communication|Mental Health, Geriatrics & Disaster Management|Genetics & Medical Sociology",
+"General Medicine":"Cardiology: IHD, Heart Failure, Valvular Disease|Hypertension & Arrhythmias|Respiratory Medicine|Gastroenterology & Hepatology|Nephrology & Electrolytes|Endocrinology & Diabetes|Haematology & Oncology|Rheumatology & Connective Tissue Diseases|Infectious & Tropical Diseases|Neurology|Critical Care & Emergency Medicine|Poisoning & Envenomation|Nutritional & Deficiency Disorders|Geriatrics & Miscellaneous",
+"General Surgery":"Wound Healing & Surgical Infections|Trauma & Burns|Fluids, Electrolytes, Nutrition & Shock|Breast|Thyroid & Parathyroid|Oesophagus & Stomach|Small & Large Bowel|Liver, Biliary System & Pancreas|Spleen & Hernia|Anorectal Disorders|Urology|Vascular Surgery|Head & Neck Surgery|Neurosurgery & Cardiothoracic Surgery|Paediatric Surgery|Surgical Oncology & Transplantation",
+"Obstetrics & Gynaecology":"Anatomy & Physiology of Reproduction|Physiology of Pregnancy & Antenatal Care|Normal Labour & Puerperium|Abnormal Labour & Operative Obstetrics|Hypertensive Disorders of Pregnancy|Antepartum & Postpartum Haemorrhage|Medical Disorders in Pregnancy|Multiple Pregnancy & High-risk Pregnancy|Contraception & MTP|Menstrual Disorders & Amenorrhoea|PCOS & Infertility|Genital Infections & Endometriosis|Fibroid & Benign Gynaecology|Gynaecological Cancers|Prolapse & Menopause",
+"Paediatrics":"Growth & Development|Immunisation|Nutrition & Malnutrition|Neonatology|Genetics & Inborn Errors|Respiratory Disorders|Cardiovascular Disorders|GIT & Hepatic Disorders|Renal Disorders|Neurological Disorders|Haematological Disorders|Endocrine Disorders|Infectious Diseases|Paediatric Emergencies & Poisoning|IMNCI & National Child Health Programmes",
+"Orthopaedics":"Fractures: General Principles|Upper Limb Injuries|Lower Limb Injuries|Spine Injuries|Dislocations|Peripheral Nerve Injuries|Bone & Joint Infections|Bone Tumours|Metabolic Bone Diseases|Paediatric Orthopaedics|Arthritis & Joint Disorders|Sports Injuries, Amputation & Rehabilitation",
+"Ophthalmology":"Visual Acuity & Refractive Errors|Lids & Adnexa|Lacrimal System|Conjunctiva|Uvea|Optic Nerve & Neuro-ophthalmology|Strabismus & Nystagmus|Ocular Trauma & Emergencies|Ocular Pharmacology",
+"Otorhinolaryngology (ENT)":"Ear: Anatomy, Physiology & Hearing Loss|Ear: Otitis Media & Complications|Ear: Otosclerosis, Vestibular & Facial Nerve|Nose & Paranasal Sinuses|Pharynx & Tonsils|Larynx & Voice|Head & Neck Tumours|Trachea, Oesophagus & ENT Emergencies",
+"Psychiatry":"Introduction & Classification|Psychotic Disorders & Schizophrenia|Mood Disorders|Anxiety & OCD|Stress-related & Somatoform Disorders|Substance Use Disorders|Organic Mental Disorders|Personality & Sexual Disorders|Child Psychiatry & Intellectual Disability|Psychopharmacology & Psychotherapy|Psychiatric Emergencies & Suicide",
+"Dermatology":"Basics & Morphology|Eczema & Dermatitis|Papulosquamous Disorders|Fungal, Bacterial & Viral Infections|Leprosy|Sexually Transmitted Infections|Vesiculobullous Disorders|Pigmentary Disorders|Acne, Hair & Nail Disorders|Urticaria & Drug Eruptions|Cutaneous Tumours",
+"Anaesthesiology":"Preoperative Assessment|General Anaesthesia & Agents|Local & Regional Anaesthesia|Airway Management|Neuromuscular Blockers & Reversal|Monitoring & Oxygen Therapy|CPR & Emergencies|Pain Management & ICU",
+"Radio-diagnosis":"Radiation Physics & Safety|Chest Imaging|GIT & Hepatobiliary Imaging|Genitourinary Imaging|Musculoskeletal Imaging|Neuroimaging: CT & MRI|Ultrasound & Obstetric Imaging|Contrast Agents & Interventional Radiology|Radiotherapy Basics"};
+$("cb").onclick=()=>{let n=0;for(const s of SUBJ){(CB[s]||"").split("|").filter(Boolean).forEach(t=>{if(!S.chapters.some(c=>c.subject===s&&c.name.toLowerCase()===t.toLowerCase())){S.chapters.push({id:uid(),subject:s,name:t,done:false,date:"",rev:false,mcqs:[]});n++}})}
+save();render();$("cmsg").textContent=n?"Added "+n+" topics. Existing chapters and your progress were not touched.":"All topics already loaded."};
+const AN=[
+'35|Deep Structures in the Neck|1 Deep cervical fascia: parts, extent, attachments;2 Thyroid & parathyroid glands;3 Subclavian artery;4 Internal jugular & brachiocephalic veins;5 Cervical lymph nodes;6 Cervical sympathetic chain;7 IX, X, XI & XII nerves in the neck;8 Thyroid swellings (clinical);9 Cervical rib compression;10 Fascial spaces of neck',
+'36|Mouth, Pharynx & Palate|1 Vestibule of mouth & oral cavity proper;2 Palatine tonsil & soft palate;3 Pharynx: muscles, nerves, vessels, lymphatics;4 Waldeyer’s lymphatic ring;5 Pharyngeal spaces & pyriform fossa;6 Tonsillitis, tonsillectomy, adenoids, peritonsillar abscess;7 Killian’s dehiscence',
+'37|Cavity of Nose|1 Nasal septum & lateral wall, blood & nerve supply;2 Paranasal sinuses;3 Sinusitis & maxillary sinus tumours',
+'38|Larynx|1 Larynx: wall, nerves, vessels, muscles;2 Laryngitis;3 Recurrent laryngeal nerve injury',
+'39|Tongue|1 Tongue: morphology, nerves, vessels, muscles;2 Hypoglossal nerve palsy',
+'40|Organs of Hearing & Equilibrium|1 External ear;2 Middle ear & auditory tube;3 Internal ear;4 Otitis externa & media;5 Myringotomy',
+'41|Eyeball|1 Parts & layers of eyeball;2 Cataract, glaucoma & central retinal artery occlusion;3 Intraocular muscles',
+'42|Back Region|1 Contents of vertebral canal;2 Suboccipital triangle;3 Semispinalis & splenius capitis',
+'43|Head & Neck: Joints, Histology, Development, Radiography & Surface Marking|1 Atlantooccipital & atlantoaxial joints;2 Microanatomy: pituitary, thyroid, parathyroid, tongue, salivary glands, tonsil, epiglottis, cornea, retina;3 Microanatomy: olfactory epithelium, eyelid, lip, sclero-corneal junction, optic nerve, organ of Corti, pineal;4 Development & anomalies of face, palate, tongue, pharyngeal apparatus, pituitary, thyroid, eye;5 Testing muscles, palpation of arteries, jugular veins, hyoid & cartilages;6 Surface projections of head & neck structures;7 Plain X-rays: skull, cervical spine, paranasal sinuses;8 Route of carotid & vertebral angiogram;9 Identify structures in angiograms',
+'44|Anterior Abdominal Wall|1 Planes, regions & quadrants;2 Fascia, nerves & vessels;3 Rectus sheath;4 Inguinal canal & Hesselbach’s triangle;5 Inguinal hernia;6 Muscles of anterior abdominal wall;7 Abdominal incisions',
+'45|Posterior Abdominal Wall|1 Thoracolumbar fascia;2 Lumbar plexus;3 Back muscles',
+'46|Male External Genitalia|1 Testis: coverings, supply, descent;2 Epididymis;3 Penis;4 Varicocele;5 Phimosis & circumcision',
+'47|Abdominal Cavity|1 Peritoneum tracing, lesser & greater sac;2 Peritoneal folds & pouches;3 Ascites & peritonitis;4 Subphrenic abscess;5 Major abdominal viscera;6 Applied anatomy: splenic notch, vagotomy, referred pain, etc.;7 Calot’s triangle;8 Portal vein, IVC & renal vein;9 Abdominal aorta & branches;10 Portosystemic anastomosis;11 Haematemesis & caput medusae;12 Nerve plexuses of posterior abdominal wall;13 Thoracoabdominal diaphragm;14 Diaphragmatic hernia',
+'48|Pelvic Wall & Viscera|1 Pelvic viscera (male & female);2 Pelvic diaphragm;3 Internal iliac artery;4 Sacral plexus;5 Applied anatomy: cystostomy, BPH, prolapse, haemorrhoids, fistula, etc.;6 Automatic bladder;7 Prostate lobes in BPH & cancer;8 Structures palpable on PV & PR examination',
+'49|Perineum|1 Superficial & deep perineal pouch;2 Perineal body;3 Perineal membrane;4 Ischiorectal fossa;5 Perineal tear, episiotomy, perianal abscess, anal fissure',
+'50|Vertebral Column|1 Curvatures;2 Intervertebral, sacroiliac joints & pubic symphysis;3 Lumbar puncture;4 Scoliosis, lordosis, prolapsed disc, spondylolisthesis, spina bifida',
+'51|Sectional Anatomy|1 Cross-sections at T8, T10 & L1;2 Midsagittal section of male & female pelvis',
+'52|Histology & Embryology (Abdomen & Pelvis)|1 Histology: GIT, liver, gall bladder, pancreas, suprarenal;2 Histology: urinary, male & female reproductive systems;3 Cardiooesophageal junction & corpus luteum;4 Development of anterior abdominal wall;5 Development & anomalies of diaphragm;6 Foregut, midgut & hindgut;7 Development of urinary system;8 Development of male & female reproductive systems',
+'53|Osteology (Pelvis)|1 Identify bone, features, muscle attachments;2 Bony pelvis: inlet, cavity, outlet;3 True & false pelvis, sex determination;4 Sacralization, lumbarization, types of pelvis, coccyx',
+'54|Radiodiagnosis (Abdomen & Pelvis)|1 Principles: X-ray, CT, MRI, PET, DSA;2 Plain X-ray abdomen;3 Special radiographs: barium studies, IVP, HSG;4 ERCP, CT, MRI, arteriography',
+'55|Surface Marking (Abdomen)|1 Regions, planes, inguinal rings, McBurney’s & Murphy’s points, renal angle;2 Surface projections of abdominal viscera',
+'56|Meninges & CSF|1 Layers of meninges;2 Formation, circulation & absorption of CSF',
+'57|Spinal Cord|1 External features;2 Extent in child & adult;3 Transverse sections: mid-cervical & mid-thoracic;4 Tracts at mid-thoracic level;5 Clinical conditions: Brown-Sequard, polio, ALS, syringomyelia, etc.',
+'58|Medulla Oblongata|1 External features;2 Transverse sections: pyramidal & sensory decussation, olivary nucleus;3 Cranial nerve nuclei;4 Medial & lateral medullary syndromes, crossed diplegia',
+'59|Pons|1 External features;2 Transverse sections: upper & lower pons;3 Cranial nerve nuclei;4 Locked-in, pontine haemorrhage, Foville, Raymond, Millard-Gubler',
+'60|Cerebellum|1 External & internal features;2 Connections of cortex & nuclei;3 Cerebellar dysfunction',
+'61|Midbrain|1 External & internal features;2 Sections at superior & inferior colliculus;3 Weber, Benedikt & Parinaud syndromes',
+'62|Cranial Nerve Nuclei & Cerebral Hemispheres|1 Cranial nerve nuclei & functional components;2 Cerebral surfaces, sulci, gyri & functional areas;3 White matter, corpus callosum, internal capsule;4 Basal ganglia & limbic lobe;5 Thalamus, hypothalamus, epithalamus, metathalamus, subthalamus;6 Circle of Willis',
+'63|Ventricular System & Special Sensory Pathways|1 3rd, 4th & lateral ventricles;2 Congenital hydrocephalus;3 Olfactory, visual, auditory & gustatory pathways',
+'64|Histology & Embryology (Nervous System)|1 Microanatomy: spinal cord, cerebellum, cerebrum;2 Development of neural tube, spinal cord & brain;3 Open neural tube defects',
+'65|Epithelium Histology|1 Types of epithelium & function;2 Ultrastructure of epithelium',
+'66|Connective Tissue Histology|1 Types of connective tissue;2 Ultrastructure of connective tissue',
+'67|Muscle Histology|1 Types of muscle under microscope;2 Classification & structure-function;3 Ultrastructure of muscle',
+'68|Nervous Tissue Histology|1 Neuron, ganglia & peripheral nerve;2 Structure-function of neuron;3 Ultrastructure of nervous tissue',
+'69|Blood Vessels|1 Elastic & muscular vessels, capillaries;2 Types & structure-function;3 Ultrastructure of blood vessels',
+'70|Glands & Lymphoid Tissue|1 Exocrine glands: serous, mucous, mixed;2 Lymph node, spleen, thymus & tonsil',
+'71|Bone & Cartilage|1 Bone types & structure-function;2 Cartilage types & structure-function',
+'72|Integumentary System|1 Skin & appendages',
+'73|Chromosomes|1 Structure & classification;2 Karyotyping & applications;3 Lyon’s hypothesis',
+'74|Patterns of Inheritance|1 Mendelian & non-Mendelian inheritance;2 Pedigree charts;3 Multifactorial inheritance;4 Achondroplasia, cystic fibrosis, vitamin D resistant rickets',
+'75|Principles of Genetics, Chromosomal Aberrations & Clinical Genetics|1 Structural & numerical aberrations;2 Mosaics & chimeras;3 Prader-Willi, Edward, Patau, Down, Turner, Klinefelter;4 Polymorphism & mutation;5 Genetic counselling, karyotyping, FISH, PCR, sequencing',
+'76|Introduction to Embryology|1 Stages of human life;2 Phylogeny, ontogeny, trimester, viability',
+'77|Gametogenesis & Fertilization|1 Uterine changes in menstrual cycle;2 Ovarian & menstrual cycle synchrony;3 Spermatogenesis & oogenesis;4 Fertilisation: stages & consequences;5 Anatomical principles of contraception;6 Teratogenic influences, infertility, sex ratio',
+'78|Second Week of Development|1 Cleavage & blastocyst;2 Trophoblast development;3 Implantation & abnormal sites;4 Extra-embryonic mesoderm, coelom, bilaminar disc, prochordal plate;5 Abortion, decidual reaction, pregnancy test',
+'79|3rd to 8th Week of Development|1 Primitive streak;2 Notochord;3 Neurulation;4 Somites & intra-embryonic coelom;5 Congenital malformations, NP, teratomas, NTDs;6 First-trimester pregnancy diagnosis, teratogens, AFP',
+'80|Fetal Membranes|1 Chorion, amnion, yolk sac, allantois, decidua;2 Umbilical cord;3 Placenta, foetomaternal circulation, barrier;4 Twinning;5 Placental hormones;6 Estimation of fetal age;7 Umbilical cord attachments',
+'81|Prenatal Diagnosis|1 Invasive & non-invasive methods;2 Amniocentesis;3 Chorion villus biopsy',
+'82|Ethics in Anatomy|1 Respect & procedure in handling cadavers & biologic tissue'];
+const SUP=['Nose & Paranasal Sinuses','Oral Cavity, Pharynx & Larynx','Orbit, Eye & Ear','Cranial Nerves','Neuroanatomy: Spinal Cord & Brainstem','Neuroanatomy: Cerebrum, Cerebellum, Basal Ganglia & Tracts','Histology: General & Basic Tissues','Histology: Systemic','General Embryology','Systemic Embryology & Congenital Anomalies','Genetics','Surface Anatomy & Radiological Anatomy','Pelvis & Perineum','Abdomen: Wall, Peritoneum & Inguinal Region','GIT, Liver, Biliary Tree & Pancreas','Kidney, Ureter & Suprarenal','Back & Vertebral Column'];
+$('ab').onclick=()=>{let add=0,rem=0;
+S.chapters=S.chapters.filter(c=>{const u=c.subject==='Anatomy'&&SUP.includes(c.name)&&!c.done&&!c.rev&&!c.mcqs.length&&!(c.subs&&c.subs.length);if(u)rem++;return !u});
+AN.forEach(r=>{const[t,nm,it]=r.split('|'),name='AN'+t+' · '+nm;let c=S.chapters.find(x=>x.subject==='Anatomy'&&x.name===name);if(!c){c={id:uid(),subject:'Anatomy',name,done:false,date:'',rev:false,mcqs:[],subs:[]};S.chapters.push(c)}c.subs=c.subs||[];it.split(';').forEach(s=>{const i=s.indexOf(' '),code='AN'+t+'.'+s.slice(0,i),tx=s.slice(i+1);if(!c.subs.some(x=>x.code===code)){c.subs.push({id:uid(),code,text:tx,done:false});add++}})});
+save();render();$('cmsg').textContent=add?'Anatomy: added '+add+' competencies across topics AN35–AN82'+(rem?' (replaced '+rem+' untouched placeholder chapters).':'.'):'Anatomy topics already loaded.'};
+const AN1=[
+'1|Anatomical Terminology|1 Anatomical position, planes, laterality & movements;2 Composition of bone & bone marrow',
+'2|General Features of Bones & Joints|1 Parts, types, blood & nerve supply of bones;2 Laws of ossification & epiphyses;3 Sesamoid bone;4 Types of cartilage;5 Types of joints & movements;6 Nerve supply of joints & Hilton’s law',
+'3|General Features of Muscle|1 Classification of muscle tissue;2 Parts of skeletal muscle, tendons vs aponeuroses;3 Shunt & spurt muscles',
+'4|General Features of Skin & Fascia|1 Types of skin & dermatomes;2 Skin structure & appendages;3 Superficial fascia & fat distribution;4 Deep fascia modifications;5 Skin incisions & surgical importance',
+'5|General Features of Cardiovascular System|1 Blood vascular vs lymphatic system;2 Pulmonary vs systemic circulation;3 Arteries, veins & sinuses;4 Elastic, muscular arteries & arterioles;5 Portal system;6 Anastomoses, collateral circulation & end arteries;7 Metarterioles, sphincters, AV anastomoses;8 Thrombosis, infarction & aneurysm',
+'6|Lymphatic System|1 Components & functions;2 Lymph capillaries & circulation;3 Lymphoedema & tumour spread',
+'7|Introduction to Nervous System|1 General plan of CNS, PNS, ANS;2 Components of nervous tissue;3 Neuron parts & classification;4 Typical spinal nerve;5 Sensory & motor innervation of muscles;6 Loss of innervation of a muscle;7 Types of synapse;8 Sympathetic vs spinal ganglia',
+'8|Individual Bones (Upper Limb)|1 Identify bone, side, position, features (clavicle to carpals);2 Muscle attachments on bone;3 Articulated hand bones & pisiform;4 Scaphoid fracture & avascular necrosis',
+'9|Pectoral Region|1 Pectoralis major & minor, clavipectoral fascia;2 Breast: structure, supply, drainage, applied;3 Breast development, age changes, anomalies',
+'10|Axilla, Shoulder & Scapular Region|1 Axilla boundaries & contents;2 Axillary artery & vein;3 Brachial plexus terminal branches;4 Axillary lymph node groups & drainage;5 Variations in brachial plexus;6 Erb’s palsy & Klumpke’s paralysis;7 Axillary nodes enlargement;8 Trapezius & latissimus dorsi;9 Scapular anastomosis & triangle of auscultation;10 Deltoid & rotator cuff;11 Serratus anterior;12 Shoulder joint;13 Axillary nerve injury in injections',
+'11|Arm & Cubital Fossa|1 Arm muscles (biceps, triceps);2 Nerves & vessels of arm;3 Venipuncture of cubital veins;4 Saturday night paralysis;5 Cubital fossa;6 Anastomosis around elbow',
+'12|Forearm & Hand|1 Ventral forearm muscles;2 Nerves & vessels of forearm;3 Flexor retinaculum;4 Carpal tunnel syndrome;5 Small muscles of hand & thumb movements;6 Movements of thumb;7 Vessels & nerves of hand;8 Claw hand;9 Flexor sheaths, bursae, synovial sheaths;10 Fascial spaces of palm;11 Dorsal forearm muscles;12 Nerves & vessels of back of forearm;13 Wrist drop;14 Extensor retinaculum & anatomical snuffbox;15 Extensor expansion',
+'13|Upper Limb: General Features, Joints, Radiographs & Surface Marking|1 Fascia, veins & lymphatics of upper limb;2 Dermatomes of upper limb;3 Elbow, radio-ulnar, wrist & first CMC joints;4 SC, AC, CMC & MCP joints;5 Radiographs of upper limb;6 Bony landmarks of upper limb;7 Surface projections & muscle testing;8 Development of upper limb',
+'14|Individual Bones (Lower Limb)|1 Identify bone (hip bone, femur, tibia, fibula, tarsals);2 Joints formed by the bone;3 Ossification of femur lower end & tibia upper end;4 Articulated foot bones',
+'15|Front & Medial Thigh|1 Nerves & vessels of anterior thigh;2 Major muscles of thigh;3 Femoral triangle;4 Psoas abscess & femoral hernia;5 Adductor canal',
+'16|Gluteal Region & Back of Thigh|1 Gluteal muscles;2 Structures under gluteus maximus, sciatic nerve injury;3 Trendelenburg sign;4 Hamstrings;5 Nerves & vessels of back of thigh;6 Popliteal fossa',
+'17|Hip Joint|1 Hip joint;2 Complications of fracture neck of femur;3 Hip dislocation & replacement',
+'18|Knee Joint, Anterior Leg & Dorsum of Foot|1 Anterior compartment muscles;2 Nerves & vessels of anterior leg;3 Foot drop;4 Knee joint & anastomosis;5 Locking & unlocking of knee;6 Knee injuries;7 Osteoarthritis',
+'19|Back of Leg & Sole|1 Muscles of back of leg;2 Nerves & vessels of back of leg;3 Peripheral heart;4 Calcaneal tendon rupture;5 Arches of foot;6 Flat foot & club foot;7 Metatarsalgia & plantar fasciitis',
+'20|Lower Limb: General Features, Joints, Radiographs & Surface Marking|1 Tibiofibular & ankle joints;2 Subtalar & transverse tarsal joints;3 Fascia lata, veins, lymphatics, retinacula, dermatomes;4 Enlarged inguinal nodes;5 Varicose veins & DVT;6 Radiographs of lower limb;7 Bony landmarks of lower limb;8 Palpation of arteries;9 Surface projections of vessels & nerves;10 Development of lower limb',
+'21|Thoracic Cage|1 Sternum, typical rib & thoracic vertebra;2 Atypical ribs & vertebrae;3 Thoracic inlet, cavity, outlet;4 Intercostal muscles;5 Typical intercostal nerve;6 Intercostal & internal thoracic vessels;7 Atypical intercostal nerve, superior intercostal & subcostal arteries;8 Joints of thoracic cage;9 Mechanics of respiration;10 Costochondral & interchondral joints;11 Mediastinum divisions & contents',
+'22|Heart & Pericardium|1 Pericardium;2 Chambers of heart;3 Coronary arteries;4 Ischaemic heart disease;5 Coronary sinus;6 Fibrous skeleton;7 Conducting system',
+'23|Mediastinum|1 Oesophagus;2 Thoracic duct;3 SVC, azygos & hemiazygos veins;4 Arch of aorta & descending thoracic aorta;5 Thoracic sympathetic chain;6 Splanchnic nerves',
+'24|Lungs & Trachea|1 Pleura & pleural recesses;2 Root of lung & bronchial tree;3 Bronchopulmonary segment;4 Phrenic nerve;5 Lungs: supply & drainage;6 Trachea',
+'25|Thorax: Histology, Embryology, Radiology & Surface Marking|1 Slide of trachea & lung;2 Development of pleura, lung & heart;3 Fetal circulation & changes at birth;4 ASD, VSD, Fallot’s tetralogy, TOF fistula;5 TGA, dextrocardia, PDA, coarctation;6 Aortic arch arteries, SVC, IVC, coronary sinus development;7 Plain chest X-ray (PA);8 Barium swallow;9 Surface marking of pleura, lungs, trachea, heart & valves',
+'26|Skull Osteology|1 Anatomical position & skull bones;2 Norma frontalis, verticalis, occipitalis, lateralis, basalis;3 Cranial cavity, foramina & contents;4 Mandible;5 Atlas & axis;6 Membrane bones;7 7th cervical vertebra',
+'27|Scalp|1 Layers, supply & surgical importance;2 Emissary veins & spread of infection',
+'28|Face & Parotid Region|1 Facial expression muscles & nerve supply;2 Sensory innervation of face;3 Facial vessels;4 Facial nerve branches;5 Cervical lymph nodes & lymphatic drainage;6 Superficial muscles of face;7 Facial nerve palsy;8 Deep facial vein;9 Parotid gland;10 Frey’s syndrome',
+'29|Posterior Triangle of Neck|1 Boundaries, subdivisions & contents;2 Sternocleidomastoid;3 Erb’s & Klumpke’s palsy;4 Wry neck;5 Omohyoid, scalenus anterior & medius, levator scapulae',
+'30|Cranial Cavity|1 Cranial fossae & related structures;2 Major foramina & structures passing through;3 Dural folds & dural venous sinuses;4 Clinical importance of dural venous sinuses;5 Effect of pituitary tumours on visual pathway',
+'31|Orbit|1 Extraocular muscles: attachment, action, clinical anatomy;2 Nerves & vessels of orbit;3 Horner’s syndrome;4 Lacrimal apparatus;5 Oculomotor, trochlear & abducent palsies, strabismus',
+'32|Anterior Triangle|1 Boundaries & subdivisions;2 Muscular, carotid, digastric & submental triangles',
+'33|Temporal & Infratemporal Regions|1 Temporal & infratemporal fossae;2 Muscles of mastication;3 Temporomandibular joint;4 Pterygoid venous plexus;5 TMJ dislocation',
+'34|Submandibular Region|1 Superficial & deep structures, muscles, nerves, vessels, glands;2 Submandibular gland & ganglion;3 Submandibular stones'];
+const SUP1=['General Anatomy & Basic Concepts','Upper Limb: Osteology & Joints','Upper Limb: Muscles, Nerves & Vessels','Lower Limb: Osteology & Joints','Lower Limb: Muscles, Nerves & Vessels','Thorax: Wall & Mediastinum','Heart & Pericardium','Lungs & Pleura','Head & Face: Skull, Scalp, Face','Neck: Triangles, Fascia & Thyroid'];
+$('ac').onclick=()=>{let add=0,rem=0;
+S.chapters.forEach(c=>{if(c.subject==='Anatomy'){if(c.name==='AN30 · Cranial Cavity (AN30.2 onwards missing)')c.name='AN30 · Cranial Cavity';if(c.name==='AN35 · Neck (AN35.1 missing)')c.name='AN35 · Deep Structures in the Neck'}});
+S.chapters=S.chapters.filter(c=>{const u=c.subject==='Anatomy'&&SUP1.concat(SUP).includes(c.name)&&!c.done&&!c.rev&&!c.mcqs.length&&!(c.subs&&c.subs.length);if(u)rem++;return !u});
+AN1.concat(AN).forEach(r=>{const[t,nm,it]=r.split('|'),name='AN'+t+' · '+nm;let c=S.chapters.find(x=>x.subject==='Anatomy'&&x.name===name);if(!c){c={id:uid(),subject:'Anatomy',name,done:false,date:'',rev:false,mcqs:[],subs:[]};S.chapters.push(c)}c.subs=c.subs||[];it.split(';').forEach(s=>{const i=s.indexOf(' '),code='AN'+t+'.'+s.slice(0,i),tx=s.slice(i+1);if(!c.subs.some(x=>x.code===code)){c.subs.push({id:uid(),code,text:tx,done:false});add++}})});
+save();render();$('cmsg').textContent=add?'Anatomy: added '+add+' competencies across topics AN1–AN82'+(rem?' (replaced '+rem+' untouched placeholder chapters).':'.'):'Anatomy AN1–AN82 already loaded.'};
+const PFX={PS:'Psychiatry',DR:'Dermatology',EN:'Otorhinolaryngology (ENT)',AS:'Anaesthesiology',RD:'Radio-diagnosis'};
+const CX=[
+'PS|1|Introduction to Psychiatry|1 Classification of psychiatric disorders;2 Elicit history in psychiatric disorders;3 Mental status examination',
+'PS|2|Organic Psychiatric Disorders|1 Delirium & dementia',
+'PS|3|Substance Use & Addiction Disorders|1 Alcohol, nicotine & other substances: presentation & management',
+'PS|4|Schizophrenia & Other Psychotic Disorders|1 Diagnose & manage schizophrenia at primary care',
+'PS|5|Depressive Disorders|1 Diagnose & manage depression at primary care;2 Red flag signs & referral',
+'PS|6|Bipolar Disorders|1 Diagnose & manage mania at primary care',
+'PS|7|Anxiety Disorders (incl. OCD)|1 Diagnose & manage anxiety disorders',
+'PS|8|Stress-related Disorders|1 Acute stress & adjustment disorders, referral',
+'PS|9|Psychosexual & Gender Identity Disorders|1 Common psychosexual disorders;2 Medico-legal, ethical principles for LGBTQA+ community',
+'PS|10|Psychiatric Disorders in Childhood & Adolescence|1 ADHD & autism spectrum disorders',
+'PS|11|Intellectual Disability Disorder|1 Intellectual disability',
+'PS|12|Psychiatric Emergencies|1 Suicide risk assessment',
+'PS|13|Therapeutics|1 Modified ECT & misconceptions',
+'DR|1|Acne|1 Acne vulgaris: risk factors, aetiology, grading;2 Management plan',
+'DR|2|Vitiligo|1 Vitiligo vs other hypopigmented lesions & treatment',
+'DR|3|Papulosquamous Disorders|1 Psoriatic lesions vs other causes;2 Grattage test;3 Psoriasis treatment plan & counselling',
+'DR|4|Lichen Planus|1 Identify & manage lichen planus',
+'DR|5|Scabies|1 Treatment plan & adverse drug reactions',
+'DR|6|Pediculosis|1 Pathogenesis, diagnosis & management',
+'DR|7|Fungal Infections|1 KOH mount for candida/dermatophytes;2 Manage fungal infections',
+'DR|8|Common Viral Infections|1 Aetiology & management of viral skin infections;2 Herpes simplex & labialis;3 Herpes zoster & varicella;4 Viral warts;5 Molluscum contagiosum',
+'DR|9|Leprosy|1 Epidemiology, features & classification;2 Neurologic examination;3 Slit-skin smear;4 Lepra reaction;5 Manage leprosy per national & WHO guidelines;6 Complications, disability & stigma',
+'DR|10|Sexually Transmitted Diseases|1 Syndromic case management;2 Syphilis features & diagnostic tests;3 Genital ulcer disease: chancroid & herpes genitalis;4 GUD examination, privacy & chaperone;5 Sexual history, safe behaviour & HIV counselling;6 Syphilis & genital ulcer management incl. pregnancy;7 LGV & donovanosis;8 Gonococcal & non-gonococcal urethritis;9 Urethral discharge management;10 Vaginal discharge;11 Genital warts',
+'DR|11|HIV|1 Cutaneous manifestations of HIV & opportunistic infections;2 Cutaneous manifestations of ART drugs',
+'DR|12|Eczemas, Erythroderma & Cutaneous Adverse Drug Reactions|1 Types of eczema;2 Eczema management;3 Erythroderma;4 Fixed drug eruption, DRESS, SJS/TEN;5 Primary care in adverse drug reactions',
+'DR|13|Vesiculobullous Lesions|1 Pemphigus & bullous pemphigoid, Nikolsky & Bulla spread sign;2 Primary management before referral',
+'DR|14|Urticaria & Angioedema|1 Classification, aetiopathogenesis, features;2 Distinguish from other lesions, basic management;3 Dermographism',
+'DR|15|Pyoderma|1 Cutaneous bacterial infections;2 Topical & systemic drugs in pyoderma;3 Surgical referral',
+'EN|1|Anatomy & Physiology of Ear, Nose, Throat, Head & Neck|1 Anatomy & physiology;2 Pathophysiology of common ENT diseases',
+'EN|2|Clinical Skills|1 ENT history;2 Examination: head lamp, nose, throat, neck;3 Ear examination, otoscopy & tuning fork tests;4 Pure tone & impedance audiogram;5 Otoscopy & tympanic membrane assessment;6 Radiological, microbiological & histological investigations;7 Common ENT surgical instruments;8 High-risk patients & malignant/pre-malignant lesions;9 Counselling & informed consent;10 ENT emergencies in simulation;11 Instilling topical medications;12 National programmes: deafness, cancer, noise pollution',
+'EN|3|Diagnostic & Therapeutic Competencies in ENT|1 Oto-microscopy;2 Diagnostic nasal endoscopy;3 Rigid/flexible laryngoscopy',
+'EN|4|Management of Diseases of Ear, Nose & Throat|1 Otalgia;2 Diseases of external ear;3 ASOM;4 OME;5 Ear discharge;6 Mucosal CSOM;7 Squamosal CSOM;8 Complications of CSOM;9 Wax removal technique;10 Myringotomy & tympanoplasty;11 Mastoidectomy;12 Acoustic neuroma;13 Otosclerosis;14 Conductive & sensorineural hearing loss, sudden SNHL, noise-induced;15 Eustachian tube anatomy & disorders;16 Facial nerve palsy;17 Vertigo & vestibular function;18 Meniere’s disease;19 Tinnitus;20 Deaf child;21 Nasal obstruction;22 DNS & septoplasty;23 Adenoids;24 Allergic rhinitis;25 Vasomotor rhinitis;26 Acute & chronic rhinitis;27 Nasal polyps;28 Epistaxis;29 Obstructive sleep apnoea;30 Head & neck trauma;31 Nasopharyngeal angiofibroma;32 Acute & chronic sinusitis & complications;33 Tumours of nose, nasopharynx & sinuses;34 Granulomatous diseases of nose;35 Salivary gland diseases;36 Deep neck space infection;37 Dysphagia;38 Acute & chronic tonsillitis;39 Tonsillectomy & adenoidectomy;40 Hoarseness of voice;41 Benign lesions of larynx, laryngitis, laryngeal paralysis;42 Malignancy of larynx & hypopharynx;43 Stridor;44 Tracheostomy & care;45 Oesophageal diseases;46 HIV manifestations in ENT',
+'AS|1|Anaesthesiology as a Specialty|1 Evolution;2 Roles of anaesthesiologist;3 Ethics;4 Prospects as a career',
+'AS|2|Cardiopulmonary Resuscitation|1 Basic Life Support;2 Advanced Life Support',
+'AS|3|Preoperative Evaluation & Medication|1 Principles of preoperative evaluation;2 History & medication history;3 Clinical examination;4 Choose & interpret tests;5 Readiness for surgery;6 Premedication prescription',
+'AS|4|General Anaesthesia|1 Pharmacology of induction & maintenance drugs;2 Airway anatomy;3 Induction & maintenance;4 Vital organ function maintenance;5 Monitoring during anaesthesia;6 Day care anaesthesia;7 Anaesthesia outside operating room',
+'AS|5|Regional Anaesthesia|1 Spinal, epidural & combined;2 Anatomy of brachial plexus, subarachnoid & epidural spaces;3 Peripheral nerve blocks;4 Drugs & adjuvants;5 Caudal epidural;6 Common blocks incl. brachial plexus',
+'AS|6|Post-anaesthesia Recovery|1 Monitoring & resuscitation in recovery room;2 Crash cart & equipment;3 Complications & management',
+'AS|7|Intensive Care Management|1 Functions of an ICU;2 ICU admission & discharge criteria;3 Unconscious patient;4 Ventilator setup;5 ICU monitoring',
+'AS|8|Pain & its Management|1 Anatomy & physiology of pain;2 Assess pain level & quality;3 Pharmacology of pain drugs;4 Palliative care pain;5 Terminally ill pain',
+'AS|9|Fluids|1 Intravenous access;2 Central venous access;3 Preoperative fluid therapy;4 Blood products',
+'AS|10|Patient Safety|1 Hazards of patient positioning;2 Perioperative hazards & prevention;3 Communication in patient safety;4 Medical & medication errors',
+'AS|11|Oxygen Delivery Devices, Oxygen Therapy & Airway Management|1 Oxygen delivery devices;2 Principles of oxygen therapy;3 Airway opening techniques;4 Oropharyngeal & nasopharyngeal airways;5 Advanced airway: BVM, intubation, LMA;6 Mechanical ventilation',
+'RD|1|General Principles of Imaging Equipment|1 Principles of imaging modalities & hazards',
+'RD|2|Rational Choice of Modality|1 History & patient selection for imaging;2 Select modality by pathology & body part',
+'RD|3|Safety & Legal Requirements|1 Radiation types & stochastic/non-stochastic hazards;2 ALARA & AERB guidelines;3 Radiation monitoring (TLD);4 PC-PNDT Act',
+'RD|4|Interdisciplinary Communication & Interaction|1 Collaboration & requisitions;2 Safe transport of critically ill patients;3 Clinical-radiological correlation',
+'RD|5|Image Interpretation|1 Normal X-rays: chest, abdomen, MSK, PNS;2 Age estimation from X-rays;3 Emergency conditions on X-ray;4 Devices in chest X-ray (adult & paediatric ICU)',
+'RD|6|Patient Preparation for Imaging|1 Patient instructions & preparation',
+'RD|7|Role of Imaging in Hospital Specialties|1 Obstetrics & Gynaecology;2 ENT;3 Internal Medicine;4 Surgery;5 Paediatrics;6 Breast cancer screening'];
+$('ax').onclick=()=>{let add=0,rem=0;
+S.chapters=S.chapters.filter(c=>{const u=Object.values(PFX).includes(c.subject)&&(CB[c.subject]||'').split('|').includes(c.name)&&!c.done&&!c.rev&&!c.mcqs.length&&!(c.subs&&c.subs.length);if(u)rem++;return !u});
+CX.forEach(r=>{const[p,t,nm,it]=r.split('|'),sub=PFX[p],name=p+t+' · '+nm;let c=S.chapters.find(x=>x.subject===sub&&x.name===name);if(!c){c={id:uid(),subject:sub,name,done:false,date:'',rev:false,mcqs:[],subs:[]};S.chapters.push(c)}c.subs=c.subs||[];it.split(';').forEach(s=>{const i=s.indexOf(' '),code=p+t+'.'+s.slice(0,i),tx=s.slice(i+1);if(!c.subs.some(x=>x.code===code)){c.subs.push({id:uid(),code,text:tx,done:false});add++}})});
+save();render();$('cmsg').textContent=add?'Added '+add+' competencies for Psychiatry, Dermatology, ENT, Anaesthesiology & Radio-diagnosis'+(rem?' (replaced '+rem+' untouched placeholder chapters).':'.'):'Already loaded.'};
+PFX.OP='Ophthalmology';CB.Ophthalmology+='|Orbit Ophthalmology|Cornea & Sclera|Lens & Cataract|Glaucoma|Retina & Vitreous';
+CX.push(
+'OP|1|Visual Acuity Assessment|1 Physiology of vision, optics & visual pathway anatomy;2 Refractive errors: types & correction;3 Visual acuity assessment: distance, near, colour, pinhole, menace & blink;4 Refractive surgery: indications & principles;5 Amblyopia: types, prevention & treatment',
+'OP|2|Lids & Adnexa, Orbit|1 Hordeolum, ectropion, entropion, lagophthalmos, blepharitis, preseptal cellulitis;2 Bell’s phenomenon, ptosis evaluation, massage in congenital dacryocystitis, epilation;3 Thyroid eye disease;4 Orbital cellulitis;5 Cavernous sinus thrombosis;6 Proptosis;7 Orbital tumours: classification & features;8 Orbital tumours: investigation & referral',
+'OP|3|Conjunctiva|1 History in red eye & causes;2 Acute bacterial & viral conjunctivitis;3 Chronic conjunctivitis & trachoma;4 Allergic conjunctivitis & vernal catarrh;5 Pterygium;6 Removal of foreign body from eye;7 Eye drop instillation & counselling',
+'OP|4|Cornea|1 Applied anatomy & corneal transparency;2 Congenital anomalies & inflammations;3 Corneal ulcer & infective keratitis;4 Corneal opacity: grades & management;5 Tear film & dry eye;6 Blindness & corneal blindness;7 Keratoplasty: types & indications;8 Eye donation & eye banking;9 Corneal foreign body removal;10 Counselling on eye donation',
+'OP|5|Sclera|1 Episcleritis;2 Systemic conditions with episcleritis & scleritis',
+'OP|6|Iris & Anterior Chamber|1 Uveitis & iridocyclitis;2 Complications & treatment of iridocyclitis;3 Hyphema vs hypopyon;4 Systemic conditions with uveitis & counselling',
+'OP|7|Glaucoma|1 Congenital glaucoma;2 Primary open angle glaucoma;3 Primary angle closure glaucoma;4 Secondary glaucoma;5 Counselling glaucoma patients',
+'OP|8|Lens|1 Surgical anatomy of lens;2 Cataract: aetiology, classification, stages, complications;3 Pre-operative evaluation & counselling;4 Cataract surgery types, anaesthesia, ECCE & complications;5 Aphakia;6 Cataract surgery team participation',
+'OP|9|Retina & Optic Nerve|1 Direct & indirect ophthalmoscopy;2 Diabetic retinopathy;3 Retinal vascular occlusions;4 Hypertensive retinopathy, ROP, Eales, RD, CSR, CME, ARMD, RP, retinoblastoma;5 Optic nerve & visual pathway diseases',
+'OP|10|Miscellaneous|1 Extraocular movement examination;2 Heterotropia & strabismus;3 Refractive correction in headache;4 Vitamin A deficiency;5 Enucleation, evisceration & exenteration;6 Ocular injuries & primary management;7 Blindness, vision impairment & NPCB');
+const EL=[
+'EN1.1|Ear: external, middle, inner;Eustachian tube & mastoid;Nose & paranasal sinuses;Nasal physiology: olfaction, air-conditioning;Pharynx, tonsils & Waldeyer’s ring;Larynx & voice production;Hearing & vestibular physiology;Neck spaces & lymph nodes',
+'EN1.2|Chronic otitis media;Otosclerosis;Adenotonsillitis;Nasal polyposis',
+'EN4.1|Primary vs referred otalgia;Causes by nerve supply;Work-up & treatment',
+'EN4.2|Otitis externa & furunculosis;Otomycosis;Malignant otitis externa;Wax, foreign body, perichondritis',
+'EN4.3|Stages of ASOM;Features & otoscopy;Antibiotics & myringotomy;Complications',
+'EN4.4|Aetiology of OME;Features, audiometry, B-type tympanogram;Grommet insertion',
+'EN4.5|Causes of ear discharge;Examination & culture;Management',
+'EN4.6|Central perforation features;Tubotympanic disease;Medical treatment & tympanoplasty',
+'EN4.7|Cholesteatoma theories;Attic & marginal perforation;Imaging & mastoidectomy',
+'EN4.8|Intracranial: meningitis, brain abscess, sigmoid sinus thrombosis;Extracranial: mastoiditis, Bezold, facial palsy, labyrinthitis;Management',
+'EN4.12|Hearing loss, tinnitus, CN V & VII signs;MRI & audiometry;Treatment',
+'EN4.13|Paracusis & Schwartze sign;Carhart notch on audiometry;Stapedectomy',
+'EN4.14|Conductive vs sensorineural;Tuning fork tests;Sudden SNHL;Noise-induced hearing loss;Presbycusis & ototoxicity',
+'EN4.16|Bell’s palsy;House-Brackmann grading;Topognostic tests;Treatment',
+'EN4.17|Peripheral vs central vertigo;BPPV & Dix-Hallpike;Vestibular neuritis',
+'EN4.18|Triad & endolymphatic hydrops;Diagnosis;Treatment',
+'EN4.22|Types of DNS;Symptoms;Septoplasty',
+'EN4.24|Types & triggers;Clinical features;Treatment',
+'EN4.27|Antrochoanal vs ethmoidal polyp;Features;Treatment & Samter triad',
+'EN4.28|Little’s area & Woodruff plexus;Causes;First aid & nasal packing',
+'EN4.29|Features of OSA;Polysomnography & AHI;CPAP & UPPP',
+'EN4.31|Features of JNA;Staging;Treatment',
+'EN4.32|Acute vs chronic sinusitis;Features;Treatment & FESS;Complications',
+'EN4.33|Inverted papilloma;Carcinoma maxilla;Nasopharyngeal carcinoma',
+'EN4.36|Ludwig’s angina;Retropharyngeal abscess;Parapharyngeal abscess;Management',
+'EN4.38|Acute & chronic tonsillitis;Quinsy & complications;Tonsillectomy indications',
+'EN4.41|Vocal nodules;Polyps;Laryngeal paralysis;Laryngitis',
+'EN4.42|Supraglottic, glottic, subglottic;Features;Staging & treatment',
+'EN4.43|Causes of stridor;Assessment;Management',
+'EN4.44|Indications;Procedure & types;Complications & care',
+'OP1.1|Visual pathway;Optics of the eye;Accommodation & visual acuity',
+'OP1.2|Myopia;Hypermetropia;Astigmatism;Presbyopia & anisometropia;Correction methods',
+'OP1.3|Snellen chart;Near & colour vision (Ishihara);Pinhole test',
+'OP1.4|LASIK & PRK;Indications & contraindications',
+'OP1.5|Types of amblyopia;Prevention & patching treatment',
+'OP2.1|Hordeolum vs chalazion;Ectropion & entropion;Blepharitis;Lagophthalmos;Preseptal cellulitis',
+'OP2.2|Bell’s phenomenon;Ptosis evaluation;Dacryocystitis massage;Epilation',
+'OP2.3|Clinical features;NOSPECS staging;Treatment',
+'OP2.4|Features;Complications;Treatment',
+'OP2.5|Features;Management',
+'OP2.6|Causes of proptosis;Axial vs pulsatile proptosis;Management',
+'OP2.7|Capillary haemangioma;Rhabdomyosarcoma;Optic nerve glioma;Dermoid',
+'OP3.2|Bacterial conjunctivitis;Viral conjunctivitis;Ophthalmia neonatorum;Treatment',
+'OP3.3|WHO grading of trachoma;Complications;SAFE strategy & treatment',
+'OP3.4|Types of vernal catarrh;Features;Treatment',
+'OP3.5|Features;Pseudopterygium differential;Surgery',
+'OP4.1|Layers of cornea;Factors maintaining transparency;Corneal sensation',
+'OP4.2|Keratoconus;Megalocornea;Interstitial keratitis',
+'OP4.3|Bacterial keratitis;Fungal keratitis;Viral (HSV) keratitis;Acanthamoeba;Treatment',
+'OP4.4|Nebula, macula, leucoma;Adherent leucoma;Management',
+'OP4.5|Tear film layers;Causes of dry eye;Schirmer test & TBUT;Treatment',
+'OP4.6|Causes of corneal blindness',
+'OP4.7|Optical, therapeutic, tectonic keratoplasty;Indications',
+'OP5.1|Simple vs nodular episcleritis;Features & treatment',
+'OP5.2|Types of scleritis;Associated systemic diseases',
+'OP6.1|Anatomical classification;Granulomatous vs non-granulomatous;Features of iridocyclitis',
+'OP6.2|Complications;Investigations;Treatment',
+'OP6.3|Causes of hyphema;Causes of hypopyon',
+'OP6.4|HLA-B27 diseases, sarcoid, TB, Behçet;Counselling',
+'OP7.1|Triad of congenital glaucoma;Features;Treatment',
+'OP7.2|Features;IOP, disc & visual fields;Treatment',
+'OP7.3|Stages of PACG;Acute attack features;Laser iridotomy',
+'OP7.4|Lens-induced, neovascular, steroid glaucoma',
+'OP8.1|Lens anatomy;Zonules & capsule',
+'OP8.2|Classification;Senile cataract stages;Complications',
+'OP8.3|Pre-operative evaluation;Counselling',
+'OP8.4|SICS, ECCE, phacoemulsification;Anaesthesia techniques;Complications',
+'OP8.5|Features of aphakia;Correction',
+'OP9.1|Direct ophthalmoscopy;Indirect ophthalmoscopy;Normal fundus',
+'OP9.2|Classification;Features;Screening & treatment',
+'OP9.3|CRAO;CRVO;BRVO',
+'OP9.4|Hypertensive retinopathy;ROP;Retinal detachment;CSR;ARMD;Retinitis pigmentosa;Retinoblastoma',
+'OP9.5|Papilloedema;Optic neuritis;Optic atrophy;Visual field defects',
+'OP10.1|Uniocular & binocular movements;Cover test',
+'OP10.2|Concomitant vs paralytic squint;Diagnosis;Referral',
+'OP10.4|WHO classification;Bitot’s spot & keratomalacia;Prophylaxis & treatment',
+'OP10.6|Chemical injury;Blunt trauma;Penetrating injury;Primary management',
+'OP10.7|Definitions of blindness;NPCB programme;Vision 2020'];
+$('ae').onclick=()=>{let add=0;
+EL.forEach(r=>{const[par,list]=r.split('|');const ch=S.chapters.find(c=>(c.subs||[]).some(s=>s.code===par));if(!ch)return;let i=ch.subs.findIndex(s=>s.code===par);list.split(';').forEach((tx,k)=>{const code=par+String.fromCharCode(97+k);if(ch.subs.some(s=>s.code===code))return;let j=i+1;while(ch.subs[j]&&ch.subs[j].code.startsWith(par)&&/^[a-z]$/.test(ch.subs[j].code.slice(par.length)))j++;ch.subs.splice(j,0,{id:uid(),code,text:'↳ '+tx,done:false});add++})});
+save();render();$('cmsg').textContent=add?'Added '+add+' detail points under ENT & Ophthalmology competencies.':'Details already added (or load PS/DR/EN/AS/RD/OP first).'};
+PFX.SU='General Surgery';PFX.PE='Paediatrics';
+CX.push(
+'SU|1|Metabolic Response to Injury|1 Homeostasis & metabolic changes in injury;2 Factors affecting response;3 Perioperative care',
+'SU|2|Shock|1 Pathophysiology, types, resuscitation;2 Clinical features & treatment;3 Counselling',
+'SU|3|Blood & Blood Components|1 Indications & complications of transfusion;2 Observe transfusion;3 Counselling on donation',
+'SU|4|Burns|1 History & pathophysiology;2 Features, type, extent & treatment;3 Medico-legal aspects;4 Counselling & rehabilitation',
+'SU|5|Wound Healing & Care|1 Wound healing & factors;2 History in wounds;3 Types & management of wounds;4 Medico-legal aspects',
+'SU|6|Surgical Infections|1 Aetiology & pathogenesis;2 Antibiotic prophylaxis & therapy',
+'SU|7|Surgical Audit & Research|1 Surgical audit;2 Clinical research',
+'SU|8|Ethics|1 Ethics in surgery;2 Professionalism & empathy;3 Medico-legal issues',
+'SU|9|Investigation of Surgical Patient|1 Choose & interpret investigations;2 Early cancer detection & multidisciplinary care;3 Communicating results',
+'SU|10|Pre-, Intra- & Post-operative Management|1 Perioperative management;2 Informed consent;3 Common surgical competencies;4 Basic skills & suturing',
+'SU|11|Anaesthesia & Pain Management|1 Preoperative assessment;2 General, regional & local anaesthesia;3 Airway maintenance;4 Day-care surgery;5 Post-operative & chronic pain;6 Safe surgery principles',
+'SU|12|Nutrition & Fluid Therapy|1 Malnutrition in surgical patient;2 Fluid & electrolyte requirements;3 Nutritional support & complications',
+'SU|13|Transplantation|1 Immunological basis;2 Immunosuppression, indications, principles;3 Legal & ethical issues;4 Counselling on organ donation',
+'SU|14|Basic Surgical Skills|1 Asepsis & sterilisation;2 Incisions & instruments;3 Sutures, knots, needles;4 Suturing technique',
+'SU|15|Biohazard Disposal|1 Hospital waste classification & disposal',
+'SU|16|Minimally Invasive General Surgery|1 Indications, advantages, disadvantages',
+'SU|17|Trauma|1 First aid;2 BLS & transport;3 Mass casualties;4 Head injury pathophysiology;5 GCS & neurological assessment;6 Head injury investigations & management;7 Soft tissue injuries;8 Chest injury pathophysiology;9 Chest injury management;10 Airway, tension pneumothorax, haemothorax, flail chest',
+'SU|18|Skin & Subcutaneous Tissue|1 Cutaneous infections;2 Skin tumours;3 Clinical examination of swelling',
+'SU|19|Developmental Anomalies of Face, Mouth & Jaws|1 Cleft lip & palate aetiology;2 Reconstruction principles',
+'SU|20|Oropharyngeal Cancer|1 Oral cancer features;2 Investigations & treatment',
+'SU|21|Salivary Glands|1 Surgical anatomy & disorders;2 Investigations & treatment',
+'SU|22|Thyroid & Parathyroid|1 Applied anatomy & physiology of thyroid;2 Aetiopathogenesis of thyroid swellings;3 Thyroid examination & differential diagnosis;4 Thyroid cancer;5 Applied anatomy of parathyroid;6 Hypo- & hyperparathyroidism',
+'SU|23|Adrenal Glands|1 Applied anatomy;2 Adrenal disorders;3 Adrenal tumours',
+'SU|24|Pancreas|1 Pancreatitis;2 Pancreatic endocrine tumours;3 Pancreatic disorders & tumours',
+'SU|25|Breast|1 Applied anatomy & investigations;2 Benign breast disease & infections;3 Benign & malignant tumours;4 Counselling & consent;5 Breast palpation technique',
+'SU|26|Cardio-thoracic Surgery|1 Surgery in CHD, valvular & coronary disease;3 Mediastinal diseases;4 Lung tumours',
+'SU|27|Vascular Surgery|1 Occlusive arterial disease;2 Vascular examination & investigations;3 Vasospastic disorders;4 Gangrene & amputation;5 Venous anatomy of lower limb;6 DVT & varicose veins;7 Lymphoedema, lymphangitis, lymphomas;8 Lymphatic examination',
+'SU|28|Abdomen|1 Hernias;2 Hernia examination;3 Peritonitis;4 Intra-abdominal abscess, mesenteric cyst, retroperitoneal tumours;5 Oesophagus anatomy & physiology;6 Oesophageal disorders;7 Stomach anatomy & physiology;8 Pyloric stenosis, peptic ulcer, carcinoma stomach;9 Stomach examination;10 Liver: abscess, hydatid, tumours;11 Spleen & splenic injury;12 Biliary system;13 Intestine anatomy;14 Intestinal disorders, obstruction, short gut;15 Appendix;16 Rectum & anal canal anomalies;17 Anorectal diseases;18 Abdominal examination & plan',
+'SU|29|Urinary System|1 Haematuria;2 Congenital anomalies;3 UTI;4 Hydronephrosis;5 Renal calculi;6 Renal tumours;7 Urinary retention;8 Bladder cancer;9 Prostate disorders;10 Digital rectal examination;11 Urethral strictures',
+'SU|30|Penis, Testis & Scrotum|1 Phimosis, paraphimosis, penile carcinoma;2 Undescended testis;3 Epididymo-orchitis;4 Varicocele;5 Hydrocele;6 Testicular tumours',
+'PE|1|Normal Growth & Development|1 Growth & development, factors;2 Growth assessment, WHO/Indian standards, charts;3 Developmental milestones & assessment',
+'PE|2|Common Problems Related to Growth|1 Failure to thrive;2 Counselling in failure to thrive;3 Short stature',
+'PE|3|Developmental Delay & Cerebral Palsy|1 Causes of developmental delay;2 Approach to developmental delay;3 Counselling parents;4 Child development unit visit',
+'PE|4|Autism & ADHD|1 ADHD;2 Autism',
+'PE|5|Behaviour Problems|1 Feeding problems;2 Breath holding spells;3 Temper tantrums & pica;4 Enuresis',
+'PE|6|Adolescent Health|1 Stages of adolescence;2 Puberty changes;3 General health problems;4 Adolescent sexuality;5 Eating disorders;6 Common mental health problems;7 Privacy & confidentiality;8 Routine check-up, SMR, HEADSS;9 Adolescent friendly health services;10 Adolescent clinic visit;11 Obesity & NCDs;12 Sexual & drug abuse',
+'PE|7|Breastfeeding|1 Lactation physiology & cultural practices;2 Human milk vs cow’s milk;3 Advantages of breast milk;4 Breastfeeding technique;5 Baby friendly hospital initiatives;6 IYCF principles;7 World Breastfeeding Week;8 Human milk bank',
+'PE|8|Complementary Feeding|1 Definition;2 Principles & hygiene;3 Common complementary foods;4 History of feeding habits;5 Counselling mothers',
+'PE|9|Normal Nutrition, Assessment & Monitoring|1 Age-related nutritional needs;2 Nutritional status assessment tools;3 Calorific value of Indian foods;4 Nutritional history & dietary recall;5 Calorie requirement;6 Classify nutritional status;7 Plan diet',
+'PE|10|Malnutrition|1 SAM & MAM definition & classification;2 Clinical approach;3 Assessment & management;4 Counselling parents;5 Therapeutic diets & RUTF;6 Adolescent nutrition',
+'PE|11|Obesity in Children|1 Aetiology, features, management;2 Risk approach & prevention;3 Assessment of obese child;4 Examination: BMI, waist-hip ratio, markers',
+'PE|12|Micronutrients: Vitamins A, D, E, K, B Complex & C|1 Vitamin RDA & metabolism;2 Vitamin A deficiency & excess;3 Vitamin D: rickets & hypervitaminosis;4 Vitamin E deficiency;5 Vitamin K sources & role;6 Vitamin K deficiency;7 B complex deficiency;8 Vitamin C',
+'PE|13|Micronutrients: Iron, Iodine, Calcium, Magnesium|1 Iron;2 National anaemia control programme;3 Iodine & goitre control;4 Calcium & magnesium',
+'PE|14|Poisoning|1 Kerosene ingestion;2 Organophosphorus poisoning;3 Paracetamol poisoning',
+'PE|15|Fluid & Electrolyte Balance|1 Fluid & electrolyte requirement;2 Sodium & potassium imbalance;3 IV cannula in model;4 Intraosseous line in model',
+'PE|16|IMNCI|1 Components & risk stratification;2 Assess child under 2 months;3 Assess 2 months to 5 years;4 Identify undernutrition;5 Sick neonate risk;6 Diarrhoeal dehydration',
+'PE|17|National Health Programmes, NHM|1 NHM, RCH, RMNCH+A, RBSK, RKSK, JSSK, Indradhanush, ICDS',
+'PE|18|Universal Immunisation Programme|1 UIP components;2 Epidemiology of vaccine-preventable diseases;3 Vaccine classification, dose, schedule, contraindications;4 Cold chain;5 Immunisation in special situations;6 Fitness for immunisation & schedule;7 Counselling for immunisation;8 Safe vaccine practice & AEFI;9 Handling & storage;10 Immunisation record;11 Observe UIP vaccine administration;12 Vaccine administration on mannequin;13 Implied consent;14 Newer vaccines',
+'PE|19|Care of Normal & High-risk Newborn|1 Neonatal nomenclature, normal & high-risk neonates;2 Neonatal resuscitation;3 Normal neonate assessment & follow-up;4 Birth asphyxia;5 Respiratory distress: MAS, TTN;6 Birth injuries;7 Haemorrhagic disease of newborn;8 LBW: preterm & SGA;9 Neonatal hypothermia;10 Neonatal hypoglycaemia;11 Neonatal hypocalcaemia;12 Neonatal seizures;13 Neonatal sepsis;14 Perinatal infections;15 Neonatal hyperbilirubinaemia;16 Neonatal surgical conditions;17 Oxygen toxicity',
+'PE|20|Genito-urinary System|1 UTI;2 Acute post-streptococcal GN;3 Proteinuria;4 Haematuria;5 Acute renal failure;6 Chronic renal failure;7 Wilms tumour;8 Urine examination;9 KUB X-ray',
+'PE|21|Rheumatology|1 Approach to rheumatological problems;2 Henoch-Schönlein purpura;3 Kawasaki disease;4 SLE;5 JIA',
+'PE|22|Cardiovascular System|1 Acyanotic heart disease;2 Cyanotic heart disease;3 Cardiac failure;4 Acute rheumatic fever;5 Infective endocarditis;6 Hypertension;7 Vitals recording;8 CVS examination;9 Chest X-ray & cardiomegaly;10 Paediatric ECG;11 Empathy with cardiac patients',
+'PE|23|GIT & Hepatobiliary System|1 Vomiting;2 Constipation;3 Abdominal pain;4 Diarrhoea & acute gastroenteritis;5 Dysentery;6 ORT, ORS & drugs in diarrhoea;7 History & dehydration assessment;8 Stool examination & RFT;9 NG tube;10 IV cannulation;11 Intraosseous insertion;12 Malabsorption & coeliac disease;13 Acute hepatitis;14 Fulminant hepatic failure;15 Chronic liver disease;16 Portal hypertension;17 GI history;18 External markers of GI & liver disease;19 Abdominal examination;20 LFT, viral markers, USG;21 Upper GI endoscopy',
+'PE|24|Paediatric Emergencies|1 Cardio-respiratory arrest;2 Respiratory distress;3 Shock;4 Status epilepticus;5 Unconscious child;6 Oxygen therapy;7 Oxygen administration methods;8 Signs of respiratory distress;9 Airway positioning;10 Oxygen technique & flow;11 Bag & mask ventilation;12 Signs of shock;13 IV access;14 Fluid choice in shock;15 Consciousness level, seizure positioning, diazepam;16 Severe dehydration;17 Hypothermia;18 Skin-to-skin care;19 Environmental temperature measures;20 Assess hypothermia;21 BLS on manikin;22 Breaking bad news;23 Informed consent',
+'PE|25|Respiratory System|1 Acute otitis media;2 Epiglottitis;3 Acute laryngo-tracheo-bronchitis;4 Stridor;5 Foreign body aspiration;6 Bronchiolitis, wheeze, pneumonia, empyema',
+'PE|26|Anaemia & Haemato-oncology|1 Approach to anaemia;2 Iron deficiency anaemia;3 B12 & folate deficiency;4 Haemolytic anaemias, thalassaemia, sickle cell, HS, AIHA, HUS;5 National anaemia control programme;6 ITP;7 Haemophilia;8 ALL;9 Lymphoma;10 Abdominal examination & organomegaly;11 CBC & LFT;12 Peripheral smear;13 Hb electrophoresis;14 Bone marrow aspiration;15 Referral criteria;16 Counselling on anaemia;17 Splenectomy indications',
+'PE|27|Central Nervous System|1 Bacterial meningitis;2 TB meningitis;3 Bacterial vs viral vs TB meningitis;4 Hydrocephalus;5 Infantile hemiplegia;6 Febrile seizures;7 Epilepsy;8 Status epilepticus;9 Mental retardation;10 Cerebral palsy;11 Floppy infant;12 Duchenne muscular dystrophy;13 CSF analysis;14 Lumbar puncture',
+'PE|28|Allergic Rhinitis, Atopic Dermatitis, Bronchial Asthma|1 Allergic rhinitis;2 Childhood asthma;3 Asthma treatment plan;4 PFT indications;5 Nebulisation',
+'PE|29|Chromosomal Abnormalities|1 Down syndrome;2 Karyotype & trisomy 21;3 Counselling parents;4 Turner syndrome;5 Klinefelter syndrome',
+'PE|30|Endocrinology|1 Hypothyroidism;2 Neonatal thyroid screening;3 Diabetes mellitus;4 DKA & urine dipstick;5 Ambiguous genitalia;6 Precocious & delayed puberty, SMR;7 Growth deviations & referral',
+'PE|31|Vaccine-preventable Diseases, Tuberculosis & Fever|1 TB epidemiology & clinical types;2 Diagnostic tools for TB;3 TB treatment regimens;4 National TB programme;5 Contact history, BCG scar, Mantoux;6 Blood tests in TB;7 Samples for diagnosis;8 Culture, CBNAAT & newer tools;9 Fever in children;10 Measles, mumps, rubella, chickenpox;11 Diphtheria, pertussis, tetanus;12 Typhoid;13 Dengue, chikungunya & vector-borne;14 Parasitic infections',
+'PE|32|Role of the Physician in the Community|1 Medico-legal, sociocultural & ethical issues');
+PFX.OR='Orthopaedics';
+CX.push(
+'OR|1|Skeletal Trauma & Polytrauma|1 Pre-hospital care, triage & ATLS;2 Shock;3 Soft tissue injuries;4 Dislocations: shoulder, knee, hip, fingers;5 Closed reduction of dislocations;6 Recent advances in orthopaedics',
+'OR|2|Fractures|1 Clavicle;2 Proximal humerus;3 Medications for joint pain;4 Shaft of humerus & intercondylar humerus;5 Both bones forearm, Galeazzi & Monteggia;6 Distal radius;7 Pelvic-acetabular injuries;8 Spine injuries;9 Proximal femur: neck & intertrochanteric;10 Patella, distal femur, proximal tibia, compartment syndrome;11 Shaft of femur & fat embolism;12 Both bones leg, calcaneus, foot bones, Lisfranc;13 Ankle fractures;14 Complications: malunion, non-union, infection;15 Open fractures;16 Paediatric injuries: supracondylar humerus, forearm, pulled elbow, epiphyseal, child abuse',
+'OR|3|Musculoskeletal Infection|1 Osteomyelitis (acute, subacute, chronic), septic arthritis, HIV;2 Joint aspiration;3 Abscess drainage, sequestrectomy, saucerisation, arthrotomy',
+'OR|4|Skeletal Tuberculosis|1 TB of hip, knee & spine, cold abscess, caries spine',
+'OR|5|Rheumatoid Arthritis & Inflammatory Disorders|1 Polyarthritis approach: RA, ankylosing spondylitis, psoriatic arthritis',
+'OR|6|Degenerative Disorders|1 Low back pain, cervical & lumbar spondylosis, PID',
+'OR|7|Metabolic Bone Disorders|1 Osteoporosis, osteomalacia, rickets, Paget’s disease & rickets deformities',
+'OR|8|Poliomyelitis|1 Post-polio residual paralysis',
+'OR|9|Cerebral Palsy|1 Cerebral palsy',
+'OR|10|Bone Tumours|1 Benign & malignant bone tumours, pathological fractures',
+'OR|11|Peripheral Nerve Injuries|1 Radial, ulnar, median, lateral popliteal, sciatic injuries & splints',
+'OR|12|Congenital Lesions|1 Limb & spine deformities: scoliosis, spina bifida, CDH, torticollis, CTEV',
+'OR|13|Procedural Skills|1 Plasters, Thomas splint, splinting, strapping;2 Polytrauma resuscitation: IV access, catheterisation, intubation, splintage',
+'OR|14|Counselling Skills|1 Prognosis counselling;2 Consent for amputation & fixation;3 Referral counselling & red flags;4 Lower limb amputations & prostheses');
+PFX.PY='Physiology';
+CX.push(
+'PY|1|General Physiology|1 Cell structure & intercellular communication;2 Homeostasis & feedback;3 Apoptosis;4 Transport across membranes;5 Body fluid compartments;6 pH & buffers;7 RMP & action potential',
+'PY|2|Haematology|1 Blood composition & functions;2 Plasma proteins;3 Haemoglobin: synthesis, breakdown, variants;4 Erythropoiesis & regulation;5 Anaemias, polycythaemia, jaundice;6 Leucopoiesis & WBC functions;7 Immunity;8 Platelets;9 Haemostasis, coagulation, anticoagulants, bleeding disorders;10 Blood groups & transfusion;11 Estimate Hb, RBC, TLC, DLC, BT/CT, indices;12 ESR, osmotic fragility, haematocrit;13 Reticulocyte & platelet count',
+'PY|3|Nerve & Muscle Physiology|1 Neuron & neuroglia;2 Nerve fibre types, strength-duration curve, chronaxie;3 Nerve injury, degeneration & regeneration;4 NMJ & neuromuscular transmission;5 Myasthenia gravis, Lambert-Eaton, NM blockers;6 Muscle fibre types & action potential;7 Skeletal muscle contraction;8 Smooth muscle contraction;9 Isometric & isotonic contraction, energy sources;10 Myopathies;11 Ergography;12 Amphibian nerve-muscle & cardiac experiments',
+'PY|4|Gastro-intestinal Physiology|1 Functional anatomy of digestive system;2 GI hormones;3 Saliva;4 Gastric juice & function tests;5 Pancreatic juice & function tests;6 Intestinal juices;7 Digestion & absorption;8 GIT movements, defecation reflex, fibre;9 Liver, gallbladder & LFT;10 Gut-brain axis;11 Applied: peptic ulcer, GERD, vomiting, diarrhoea, Hirschsprung’s;12 Abdominal examination',
+'PY|5|Cardiovascular Physiology|1 Heart & coronary circulation;2 Cardiac muscle properties;3 Impulse generation & conduction;4 Cardiac cycle, heart sounds, murmurs;5 ECG & cardiac axis;6 ECG variations, arrhythmias, blocks, MI;7 Haemodynamics;8 CV regulatory mechanisms;9 Heart rate regulation;10 Cardiac output;11 Blood pressure;12 Regional circulation;13 Shock, syncope, heart failure;14 Record BP & pulse in exercise & postures;15 Record & interpret ECG;16 CVS examination',
+'PY|6|Respiratory Physiology|1 Respiratory anatomy & non-respiratory functions;2 Mechanics of respiration, lung volumes;3 Surface tension, compliance, V/P ratio, diffusion;4 Gas transport;5 Regulation of respiration;6 Dyspnoea, hypoxia, cyanosis, asphyxia, drowning;7 Lung function tests;8 High altitude & acclimatisation;9 Deep sea diving & decompression sickness;10 Spirometry;11 Artificial respiration;12 Respiratory examination;13 Peak expiratory flow rate',
+'PY|7|Renal Physiology|1 Kidney anatomy & non-excretory functions;2 JG apparatus & RAS;3 Urine formation: filtration, reabsorption, secretion;4 Urine concentration & dilution;5 Fluid, electrolyte & acid-base regulation;6 Bladder innervation & micturition;7 Cystometry;8 Renal function tests & clearance;9 Dialysis & renal transplant',
+'PY|8|Endocrine Physiology|1 Endocrine glands, hormone action, HPA axis;2 Pituitary;3 Thyroid & function tests;4 Adrenal & function tests;5 Parathyroid, bone & calcium metabolism;6 Pancreas & function tests;7 Thymus & pineal gland',
+'PY|9|Reproductive Physiology|1 Sex determination, differentiation & abnormalities;2 Puberty;3 Male reproductive system & testosterone;4 Female reproductive system & HPG axis;5 Menstrual cycle;6 Contraceptive methods;7 Pregnancy, parturition & lactation;8 Pregnancy tests;9 Perimenopause & menopause;10 Infertility & IVF',
+'PY|10|Central Nervous System Physiology|1 Functional organisation of CNS;2 Peripheral & autonomic nervous system;3 Neurotransmitters;4 Synapse;5 Reflex;6 Receptors;7 Somatic sensations & ascending tracts;8 Pain & gate control theory;9 Descending tracts, UMN vs LMN;10 Spinal cord lesions, Brown-Séquard;11 Cerebellum;12 Basal ganglia;13 Tone, posture & body movements;14 Thalamus;15 Hypothalamus & limbic system;16 Cerebral cortex;17 RAS, sleep & EEG;18 Memory, learning & speech;19 Examination of nervous system;20 Cranial nerve examination',
+'PY|11|Special Senses|1 Smell;2 Taste;3 Ear, auditory pathways, vestibular apparatus;4 Hearing, deafness, hearing tests;5 Eye, visual pathway, light & pupillary reflex;6 Image formation, refractive errors;7 Vision, colour vision & colour blindness',
+'PY|12|Integrated Physiology|1 Temperature regulation;2 Adaptation to heat & cold, fever, heat stroke;3 Exercise physiology;4 Sedentary lifestyle, obesity & metabolic syndrome;5 Infancy & growth charts;6 Ageing, free radicals & antioxidants;7 Brain death;8 Yoga & meditation;9 History & general examination;10 Basic Life Support');
+
+const PYFULL={"PY1":["Discuss the structure and functions of a cell, intercellular communication and their applications in clinical care and research.","Discuss the principles of homeostasis and feedback mechanisms.","Describe apoptosis (programmed cell death), its mechanism of action and physiological significance.","Describe and discuss various transport mechanisms across cell membranes.","Describe the fluid compartments of the body, their ionic composition and measurement methods.","Describe the concept of pH and buffer systems in the body.","Describe the molecular basis of resting membrane potential (RMP) and generation of action potential in a nerve fibre."],"PY2":["Describe the composition and functions of blood and its components.","Discuss the origin, forms, variations and functions of plasma proteins and their clinical implications.","Describe the physiological structure, synthesis, functions and breakdown of haemoglobin; discuss its variants and clinical significance.","Describe erythropoiesis and its regulation in physiological and pathological situations.","Describe anaemias, polycythaemia and jaundice, and discuss their physiological principles of management.","Describe the formation of WBCs (leucopoiesis), structure and function of various WBC types and their regulatory mechanisms.","Discuss immunity in terms of its types, development, regulation and physiological significance.","Describe the formation of platelets (thrombopoiesis), structure, functions and variations.","Describe haemostasis, coagulation pathways, mechanism of action of anticoagulants and pathophysiological aspects of bleeding and clotting disorders.","Discuss types of blood groups, clinical importance of blood grouping, blood banking and transfusion.","Estimate Hb, RBC, TLC, DLC, blood groups, BT/CT and RBC indices.","Describe tests to measure ESR, osmotic fragility and haematocrit, and interpret findings.","Describe steps for reticulocyte and platelet count."],"PY3":["Describe the structure and functions of a neuron and neuroglia; discuss nerve growth factors.","Describe the types, functions and properties of nerve fibres, including strength-duration curve, chronaxie and rheobase.","Classify nerve injury and discuss the mechanism of degeneration and regeneration in peripheral nerves.","Describe the microscopic structure of the neuromuscular junction (NMJ) and mechanism of neuromuscular transmission.","Discuss applied aspects of the NMJ: myasthenia gravis, Lambert-Eaton syndrome and neuromuscular blocking agents.","Describe the different types of muscle fibres, their structure and physiological basis of action potential.","Describe properties, action potential and molecular basis of muscle contraction in skeletal muscle.","Describe properties, action potential and molecular basis of muscle contraction in smooth muscle.","Describe the mode of muscle contraction (isometric and isotonic), energy source, muscle metabolism and gradation of muscular activity.","Enumerate and briefly discuss myopathies.","Perform ergography and calculate the work done by a skeletal muscle.","Observe computer-assisted learning experiments: amphibian nerve-muscle and amphibian cardiac experiments."],"PY4":["Describe the functional anatomy of the digestive system.","Enumerate various gastrointestinal hormones, discuss their functions and regulation.","Describe the composition, mechanism of secretion, functions and regulation of saliva.","Describe the composition, mechanism of secretion, functions and regulation of gastric juice; discuss gastric function tests.","Describe the composition, mechanism of secretion, functions and regulation of pancreatic juice, including pancreatic function tests.","Describe the composition, mechanism of secretion, functions and regulation of intestinal juices.","Describe the physiology of digestion and absorption of nutrients.","Describe GIT movements, its regulation and physiological significance, including defecation reflex and the role of dietary fibres.","Describe the structure, functions and secretion of liver and gallbladder, with elaboration of various liver function tests.","Describe the gut-brain axis and its physiological significance.","Discuss briefly the applied physiology of GIT: peptic ulcer, gastro-oesophageal reflux disease, vomiting, diarrhoea, constipation, achalasia cardia and Hirschsprung disease.","Obtain relevant history and conduct correct general and clinical examination of the abdomen in a normal volunteer or simulated environment."],"PY5":["Describe the functional anatomy of the heart, including chambers and coronary circulation.","Describe the properties of cardiac muscle, including its morphology, electrical, mechanical and metabolic functions.","Describe generation and conduction of cardiac impulse along the conduction pathway, including pacemaker potential.","Discuss the physiological events during the cardiac cycle, concurrent pressure-volume changes, generation of heart sounds and murmurs.","Describe the physiology of electrocardiogram (ECG), the cardiac axis and its applications.","Discuss physiological variations in ECG waveforms, abnormal waveforms and intervals, arrhythmias, heart blocks and myocardial infarction.","Discuss haemodynamics of the circulatory system.","Describe and discuss local and systemic cardiovascular regulatory mechanisms.","Describe heart rate, factors affecting heart rate and its regulation.","Describe cardiac output, factors affecting cardiac output and its regulation.","Describe blood pressure, factors affecting blood pressure and its regulation.","Describe and discuss regional circulation including microcirculation, lymphatic circulation, cerebral, capillary, skin, foetal, pulmonary and splanchnic circulation.","Describe the pathophysiology of shock, syncope and heart failure, with physiological basis of management.","Record blood pressure and pulse at rest and in different grades of exercise and postures in a volunteer or simulated environment.","Record and interpret normal ECG in a volunteer or simulated environment.","Obtain relevant history and conduct correct general and clinical examination of the cardiovascular system in a normal volunteer or simulated environment."],"PY6":["Describe the functional anatomy of the respiratory tract and non-respiratory functions of lungs.","Describe the mechanics of normal respiration, pressure changes during ventilation, lung volumes and capacities (static and dynamic).","Describe alveolar surface tension, compliance, airway resistance, ventilation, V/Q ratio and diffusion capacity of lungs.","Discuss transport of respiratory gases: oxygen and carbon dioxide across lungs and whole body.","Describe the chemoreceptors (peripheral and central) and neural centres of respiration, including chemical and neural regulation.","Describe and discuss pathophysiology of dyspnoea, hypoxia, cyanosis, asphyxia, drowning, periodic breathing and oxygen therapy.","Discuss various lung function tests and their clinical significance in obstructive and restrictive lung diseases.","Discuss the physiology of high altitude and acclimatisation.","Discuss the physiology of deep-sea diving and decompression sickness.","Perform spirometry and interpret the findings (digital/manual).","Describe principles and methods of artificial respiration.","Obtain relevant history and conduct correct general and clinical examination of the respiratory system in a normal volunteer or simulated environment.","Demonstrate the correct technique to perform measurement of peak expiratory flow rate in a normal volunteer or simulated environment."],"PY7":["Describe the functional anatomy of kidney and non-excretory functions of kidney.","Describe the structure and functions of juxtaglomerular apparatus and role of renin-angiotensin system.","Describe the mechanism of urine formation involving filtration (glomerular filtration), tubular reabsorption and secretion.","Describe the mechanism of urine concentration and dilution (counter-current multiplier and exchanger).","Describe renal regulation of fluid and electrolytes and acid-base balance.","Describe the innervation of urinary bladder, physiology of micturition and its abnormalities.","Describe cystometry and discuss the normal cystometrogram.","Discuss various renal function tests with their physiological significance and clinical implication of renal clearance.","Discuss the role of artificial kidneys, dialysis and indications of renal transplant."],"PY8":["Describe the functional anatomy of endocrine glands, mechanism of hormonal action (steroid and peptide) and hypothalamus-pituitary axis.","Describe the synthesis, secretion, transport, physiological actions, regulation and effects of altered (hypo- and hyper-) secretion of pituitary gland.","Describe the synthesis, secretion, transport, physiological actions, regulation and effects of altered thyroid secretion, including thyroid function tests.","Describe the synthesis, secretion, transport, physiological actions, regulation and effects of altered adrenal secretion and its function tests.","Describe the synthesis, secretion, transport, physiological actions, regulation and effects of altered parathyroid secretion, with emphasis on physiology of bone and calcium metabolism.","Describe the synthesis, secretion, transport, physiological actions, regulation and effects of altered pancreatic endocrine secretion, including pancreatic function tests.","Describe the physiology of thymus and pineal gland."],"PY9":["Explain sex determination, sex differentiation and their abnormalities, and discuss effects of removal of gonads on physiological functions.","Describe and discuss puberty: onset, progression, stages, early and delayed puberty.","Describe the functional anatomy of the male reproductive system, functions of testis, spermatogenesis and functions and regulation of testosterone.","Describe the functional anatomy of the female reproductive system, functions of ovary and its hormones (oestrogen and progesterone), and hormonal regulation by hypothalamic-pituitary-gonadal axis.","Discuss the menstrual cycle, uterine and ovarian changes, hormonal regulation and its implications in reproductive physiology.","Enumerate male and female contraceptive methods, rationale of prescription, side effects, advantages and disadvantages.","Discuss the physiology of pregnancy, parturition and lactation.","Discuss the physiological basis of various pregnancy tests.","Discuss hormonal changes and their effects during perimenopause and menopause.","Discuss common causes of infertility in a couple and the role of IVF in managing a case of infertility."],"PY10":["Describe and discuss the functional organisation of the central nervous system (brain and spinal cord).","Describe the functional anatomy of the peripheral nervous system, including autonomic nervous system.","Classify neurotransmitters and discuss chemical transmission in the nervous system.","Discuss the classification, functions and properties of synapse.","Discuss the classification, functions and properties of reflex.","Discuss the classification, functions and properties of receptors.","Discuss somatic sensations, ascending tracts (sensory tracts) and applied aspects of sensory system.","Discuss physiology of pain, including pain pathways and its modulation, with special emphasis on gate control theory.","Describe the course of descending tracts (pyramidal and extrapyramidal), clinical implications including difference in upper motor neuron (UMN) and lower motor neuron (LMN) lesions.","Discuss types and clinical features of spinal cord lesions (complete, incomplete transection and hemisection—Brown-Séquard syndrome).","Describe functional anatomy of cerebellum, its connections, functions and clinical abnormalities.","Discuss functional anatomy of basal ganglia, its connections, functions and clinical abnormalities.","Discuss the mechanism of maintenance of tone, posture and control of body movements.","Discuss functional anatomy of thalamus, its connections, functions and clinical abnormalities.","Discuss functional anatomy of hypothalamus and limbic system, its connections, functions and clinical abnormalities.","Discuss functional anatomy of cerebral cortex, its connections, functions and clinical abnormalities.","Discuss structure and functions of reticular activating system, sleep physiology and EEG waveforms during sleep-wake cycle.","Discuss physiological basis of memory, learning and speech and clinical alterations in speech.","Obtain relevant history and conduct correct general and clinical examination of the nervous system (higher functions, sensory system, motor system and reflexes) in a normal volunteer or simulated environment.","Obtain relevant history and conduct correct general and clinical examination of cranial nerves in a normal volunteer or simulated environment."],"PY11":["Describe and discuss physiology of smell and its applied aspects.","Describe and discuss physiology of taste sensation and applied aspects.","Describe and discuss functional anatomy of ear and auditory pathways, vestibular apparatus and equilibrium.","Discuss physiology of hearing, pathophysiology of deafness and hearing tests.","Discuss functional anatomy of eye, visual pathway, light and pupillary reflexes, and clinical implications of lesions in visual pathway.","Discuss physiology of image formation, refractive errors and physiological principles of their management.","Discuss physiology of vision including colour vision and colour blindness."],"PY12":["Describe physiological mechanism of temperature regulation.","Discuss adaptation to altered temperature (heat and cold), mechanism of fever, cold injuries and heat stroke.","Discuss cardiorespiratory and metabolic adjustments during exercise (isometric and isotonic), and effects of physical training under different environmental conditions (heat and cold).","Discuss physiological consequences of sedentary lifestyle, metabolic and endocrine consequences of obesity and metabolic syndrome.","Describe physiology of infancy, interpret growth charts and anthropometric assessment of infants.","Describe and discuss physiology of ageing, role of free radicals and antioxidants.","Discuss the concept, criteria for diagnosis of brain death and its implications.","Discuss the physiology of yoga and meditation.","Obtain history and perform general examination in the volunteer/simulated environment.","Demonstrate Basic Life Support in a simulated environment."]};
+const PYTOPICS={"1":"General Physiology","2":"Haematology","3":"Nerve & Muscle Physiology","4":"Gastro-intestinal Physiology","5":"Cardiovascular Physiology","6":"Respiratory Physiology","7":"Renal Physiology","8":"Endocrine Physiology","9":"Reproductive Physiology","10":"Central Nervous System Physiology","11":"Special Senses","12":"Integrated Physiology"};
+$('pi').onclick=()=>{
+ let added=0, updated=0, created=0;
+ for(const [n,items] of Object.entries(PYFULL)){
+  const name='PY'+n+' · '+PYTOPICS[n];
+  let c=S.chapters.find(x=>x.subject==='Physiology'&&x.name===name);
+  if(!c){c={id:uid(),subject:'Physiology',name,done:false,date:'',rev:false,mcqs:[],subs:[]};S.chapters.push(c);created++;}
+  c.subs=c.subs||[];
+  items.forEach((tx,i)=>{
+   const code='PY'+n+'.'+(i+1);
+   const old=c.subs.find(x=>x.code===code);
+   if(old){if(old.text!==tx){old.text=tx;updated++;}}
+   else{c.subs.push({id:uid(),code,text:tx,done:false});added++;}
+  });
+ }
+ save();render();
+ $('cmsg').textContent='Physiology CBME integrated: '+added+' competencies added, '+updated+' descriptions aligned to the NMC wording, '+created+' topic chapters created. Existing completion, revision and MCQ progress was preserved. Biochemistry was not changed because these screenshots show only its section title.';
+};
+
+render();
+</script>
+</body>
+</html>
